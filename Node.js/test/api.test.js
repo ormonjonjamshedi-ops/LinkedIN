@@ -3,12 +3,16 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const os = require("node:os");
+const jwt = require("jsonwebtoken");
+const bcrypt = require("bcrypt");
 
 // Санҷиш ба файлҳои корбар даст намерасонад.
 const folder = fs.mkdtempSync(path.join(os.tmpdir(), "skilllink-test-"));
 process.env.DATA_DIR = folder;
 const app = require("../index");
 const { readData, prepareData } = require("../src/utils/db");
+const canMessage = require("../src/utils/canMessage");
+const createNotification = require("../src/utils/createNotification");
 const server = app.listen(0, "127.0.0.1");
 let first, second, third;
 
@@ -16,7 +20,7 @@ async function request(token, method, route, status, data) {
   const url = "http://127.0.0.1:" + server.address().port + "/api" + route;
   const result = await fetch(url, {
     method,
-    headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+    headers: { "Content-Type": "application/json", ...(token && { Authorization: "Bearer " + token }) },
     body: JSON.stringify(data),
   });
   assert.equal(result.status, status, method + " " + route);
@@ -58,8 +62,65 @@ test("Authentication and session", async () => {
   };
   const login = await request("", "POST", "/auth/register", 201, data);
   const me = await request(login.token, "GET", "/auth/me", 200);
+  assert.deepEqual(me, login.user);
+  assert.ok(Number.isSafeInteger(me.id));
   assert.equal(me.email, data.email);
-  await request("", "POST", "/auth/register", 400, data);
+  const stored = readData("users").find((row) => row.id === me.id);
+  assert.equal(stored.password, undefined);
+  assert.ok(await bcrypt.compare(data.password, stored.passwordHash));
+  const duplicate = await request("", "POST", "/auth/register", 400, {
+    ...data,
+    email: " TEST@example.org ",
+  });
+  assert.equal(duplicate.field, "email");
+});
+
+test("Registration reports the invalid field and login rejects a wrong password", async () => {
+  const data = {
+    firstName: "A",
+    lastName: "B",
+    headline: "Dev",
+    email: "demo1@example.org",
+    password: "example",
+  };
+  for (const field of Object.keys(data)) {
+    const error = await request("", "POST", "/auth/register", 400, { ...data, [field]: " " });
+    assert.equal(error.field, field);
+  }
+  await request("", "POST", "/auth/login", 401, { email: data.email, password: "incorrect" });
+});
+
+test("The current user requires a valid session and an existing account", async () => {
+  const expired = jwt.sign({ id: 1 }, process.env.JWT_SECRET, { expiresIn: -10 });
+  const unknown = jwt.sign({ id: 999 }, process.env.JWT_SECRET);
+  for (const token of ["", "invalid", expired, unknown]) {
+    await request(token, "GET", "/auth/me", 401);
+  }
+  const me = await request(first, "GET", "/auth/me", 200);
+  assert.equal(me.id, 1);
+});
+
+test("canMessage allows confirmed connections in both directions only", () => {
+  assert.equal(canMessage(1, 2), true);
+  assert.equal(canMessage(2, 1), true);
+  assert.equal(canMessage(1, 1), false);
+  assert.equal(canMessage(1, 3), false);
+  assert.equal(canMessage(3, 1), false);
+  assert.equal(canMessage(1, 4), false);
+});
+
+test("createNotification ignores self and saves an unread request for the recipient", () => {
+  const before = readData("notifications");
+  createNotification({ userId: 1, fromUserId: 1, type: "request" });
+  assert.deepEqual(readData("notifications"), before);
+  createNotification({ userId: 4, fromUserId: 1, type: "request" });
+  const [notice, ...previous] = readData("notifications");
+  assert.deepEqual(previous, before);
+  assert.ok(!before.some((row) => row.id === notice.id));
+  assert.equal(notice.userId, 4);
+  assert.equal(notice.fromUserId, 1);
+  assert.equal(notice.type, "request");
+  assert.equal(notice.read, false);
 });
 
 test("Profile, search and private fields", async () => {

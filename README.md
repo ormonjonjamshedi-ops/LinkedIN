@@ -37,6 +37,30 @@ npm --prefix Next.js/frontend run dev
 
 Барои санҷиши ду ҳисоб якеашро дар равзанаи одӣ ва дигареро дар равзанаи хусусӣ кушоед.
 
+### Қисми умумӣ ва се дархости API
+
+Интерфейс дар `http://localhost:3000` ва API дар `http://localhost:4000/api` кор мекунанд. Барои иваз кардани танзимот аз [намунаи сервер](Node.js/.env.example) файли `Node.js/.env` ва аз [намунаи интерфейс](Next.js/frontend/.env.example) файли `Next.js/frontend/.env.local` созед. Агар `JWT_SECRET` холӣ бошад, сервер калиди маҳаллиро дар `Node.js/data/.secret` месозад ва ҳангоми оғози нав онро боз мехонад.
+
+| Дархост | Чӣ мефиристем | Ҷавоби муваффақ |
+| --- | --- | --- |
+| `POST /auth/register` | `firstName`, `lastName`, `headline`, `email`, `password` | `201` ва `{ token, user }` |
+| `POST /auth/login` | `email`, `password` | `200` ва `{ token, user }` |
+| `GET /auth/me` | Сарлавҳаи `Authorization: Bearer <token>` | `200` ва профили худ |
+
+- `id` адади бутуни мусбат аст ва дар ҳар файл такрор намешавад. Дар рӯйхати тамосҳо `id` ба шахс ва `connectionId` ба робита ишора мекунад. `senderId` ва `receiverId` ID-и фиристанда ва қабулкунандаанд.
+- Парол бо bcrypt ҳеш мешавад. Сервер `passwordHash`-ро дар ҷавоб намефиристад. Ҳангоми хатои сабти ном `400` бо `{ field, message }` меояд. Форма хатогиро зери майдони дахлдор нишон медиҳад.
+- [AuthContext](Next.js/frontend/context/AuthContext.tsx) токенро дар `localStorage` ва профилро дар кеши TanStack Query бо калиди `["me"]` нигоҳ медорад. Баъди навсозии саҳифа `/auth/me` сессияро месанҷад. Баъди баромадан ё ҷавоби `401` аз саҳифаи муҳофизатшуда корбар ба `/login` мегузарад.
+- Дар `dev1` баъди воридшавӣ профили худ кушода мешавад. Саҳифаи `/feed` ба Dev 2 тааллуқ дорад. [Header](Next.js/frontend/components/layout/Header.tsx) ва [Sidebar](Next.js/frontend/components/layout/Sidebar.tsx) як рӯйхати пайвандҳоро истифода мебаранд. Барои нишонаи огоҳиномаҳо дар Header параметри `notifications` ҳаст.
+- [canMessage](Node.js/src/utils/canMessage.js) танҳо барои ду тамоси тасдиқшуда `true` медиҳад. [createNotification](Node.js/src/utils/createNotification.js) огоҳиномаро бо `read: false` сабт мекунад ва амалҳои шахсро барои худаш намефиристад.
+
+### Тарҳи саҳифаҳо
+
+Ҷузъҳои shadcn/ui дар [components/ui](Next.js/frontend/components/ui) ҳастанд. Масалан, [ProfileForms.tsx](Next.js/frontend/components/ProfileForms.tsx) барои таҳрири профил, таҳсил ва таҷриба аз як `Dialog` истифода мебарад.
+
+- Дар [globals.css](Next.js/frontend/app/globals.css) рангҳо, шрифти Inter ва намуди саҳифаҳои воридшавию сабти ном танзим мешаванд.
+- Дар [dashboard.css](Next.js/frontend/app/%28main%29/dashboard.css) тарҳи профил ва меню танзим мешавад. Дар телефон меню поён аст. Барои баромадан аз ҳисоб акси худро дар кунҷи боло пахш кунед.
+- Тасвири кӯҳҳо ва аксҳои панҷ ҳисоби намунавӣ бо ImageGen сохта шудаанд. [Common.tsx](Next.js/frontend/components/Common.tsx) аввал акси интихобкардаи корбарро нишон медиҳад. Барои ҳисоби нав бе акс ҳарфҳои аввали ному насаб мебароянд.
+
 ### Кодро аз куҷо хонем
 
 Мисолеро бо илова кардани малакаи CSS дида мебароем.
@@ -70,9 +94,13 @@ npm --prefix Next.js/frontend run dev
 ### Санҷиш
 
 ```sh
+npm --prefix Node.js run check:data
+npm --prefix Node.js run check:data -- data
 npm --prefix Node.js test
 npm --prefix Next.js/frontend run lint
 npm --prefix Next.js/frontend run build
 ```
+
+`check:data` дар `seed` ва бо аргументи `data` дар папкаи корӣ сохтори JSON ва ID-ҳоро месанҷад. Дар `dev1` шаш файл ҳаст. Вақте ки `posts.json` ва `comments.json` аз қисми Dev 2 илова мешаванд, ҳамин фармон ҳар ҳашт файлро месанҷад. Ин фармон танҳо файлҳоро мехонад.
 
 Санҷишҳои сервер дар папкаи муваққатӣ кор мекунанд ва маълумоти корбарро тағйир намедиҳанд.

@@ -1,3 +1,10 @@
+const fs = require("node:fs");
+const path = require("node:path");
+
+// Танзимоти маҳаллӣ танҳо ҳангоми оғоз кардани сервер хонда мешаванд.
+const envFile = path.join(__dirname, ".env");
+if (require.main === module && fs.existsSync(envFile)) process.loadEnvFile(envFile);
+
 const express = require("express");
 const cors = require("cors");
 

@@ -28,9 +28,12 @@ function nextId(rows) {
   return Math.max(0, ...rows.map((row) => row.id)) + 1;
 }
 
-// Имя файла задаёт контроллер. Используем только константы из кода.
-function readData(name) {
-  return JSON.parse(fs.readFileSync(path.join(folder, name + ".json"), "utf8"));
+// Номи файлро танҳо аз код мегирем. Ҳар файл рӯйхати сабтҳост.
+function readData(name, directory = folder) {
+  const file = path.join(directory, name + ".json");
+  const rows = JSON.parse(fs.readFileSync(file, "utf8"));
+  if (!Array.isArray(rows)) throw new Error(name + ".json: expected an array");
+  return rows;
 }
 
 function writeData(name, rows) {
