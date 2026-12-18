@@ -76,3 +76,54 @@ npm --prefix Next.js/frontend run build
 ```
 
 Санҷишҳои сервер дар папкаи муваққатӣ кор мекунанд ва маълумоти корбарро тағйир намедиҳанд.
+
+## Dev 2 - Abdullo
+
+- Ormon: Profile, Network, Search, Jobs.
+- Abdullo: Posts, Likes, Comments, Messaging, Notifications.
+- Shared: Auth, Layout, GitHub, Testing.
+- Frontend: Next.js, TypeScript, Tailwind CSS.
+- Backend: Express, JWT, fs, JSON.
+- Languages: RU, TJ, EN. Dark Mode, Responsive UI.
+
+## REST API
+
+| Method | Endpoint |
+| --- | --- |
+| POST | /api/auth/register |
+| POST | /api/auth/login |
+| GET | /api/auth/me |
+| GET | /api/users/search |
+| GET | /api/users/suggestions |
+| GET | /api/users/:id |
+| PUT | /api/users/me |
+| POST | /api/users/me/experience |
+| PUT | /api/users/me/experience/:expId |
+| POST | /api/users/me/education |
+| PUT | /api/users/me/education/:id |
+| DELETE | /api/users/me/experience/:id |
+| DELETE | /api/users/me/education/:id |
+| POST | /api/users/me/skills |
+| DELETE | /api/users/me/skills |
+| GET | /api/connections |
+| GET | /api/connections/requests |
+| POST | /api/connections/:userId |
+| PUT | /api/connections/:id/accept |
+| PUT | /api/connections/:id/decline |
+| DELETE | /api/connections/:id |
+| GET | /api/jobs |
+| GET | /api/jobs/:id |
+| POST | /api/jobs/:id/apply |
+| GET | /api/posts |
+| POST | /api/posts |
+| PUT | /api/posts/:id |
+| DELETE | /api/posts/:id |
+| POST | /api/posts/:id/like |
+| GET | /api/posts/:id/comments |
+| POST | /api/posts/:id/comments |
+| GET | /api/conversations |
+| GET | /api/conversations/:userId/messages |
+| POST | /api/conversations/:userId/messages |
+| PUT | /api/conversations/:userId/messages/read |
+| GET | /api/notifications |
+| PUT | /api/notifications/read-all |
