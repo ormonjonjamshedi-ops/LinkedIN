@@ -130,3 +130,13 @@ test("Chat message validation", async () => {
   const msg = await request(first, "POST", url, 201, {text: " Hello "});
   assert.equal(msg.text, "Hello");
 });
+
+test("Notification privacy", async () => {
+  const post = await request(first, "POST", "/posts", 201, {text: "Privacy test"});
+  const url = "/posts/" + post.id;
+  await request(second, "POST", url + "/like", 200);
+  await request(second, "PUT", "/notifications/read-all", 204);
+  const own = await request(first, "GET", "/notifications", 200);
+  assert.equal(own.items.find(n => n.postId === post.id).read, false);
+  await request(first, "DELETE", url, 204);
+});
