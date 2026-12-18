@@ -6,9 +6,11 @@ function getNotifications(req, res) {
 
   const items = readData("notifications")
     .filter((item) => item.userId === req.userId)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .map((item) => {
-      const user = users.find((user) => user.id === item.fromUserId);
+      const user = users.find(
+        (user) => user.id === item.fromUserId
+      );
 
       return {
         ...item,
@@ -16,7 +18,9 @@ function getNotifications(req, res) {
       };
     });
 
-  const unreadCount = items.filter((item) => !item.read).length;
+  const unreadCount = items.filter(
+    (item) => !item.read
+  ).length;
 
   res.json({ items, unreadCount });
 }
@@ -26,10 +30,16 @@ function readAllNotifications(req, res) {
 
   for (const item of items) {
     if (item.userId === req.userId) {
-      item.read = true      item.read = true      item.read = true      item.read = true      item.read = t.e      item.read = true      item.read = true      item.read = trat > src/routes/notifications.js <<'EOF'
-const router = require("express").Router();
+      item.read = true;
+    }
+  }
 
-const {
+  writeData("notifications", items);
+
+  res.status(204).end();
+}
+
+module.exports = {
   getNotifications,
   readAllNotifications,
-} = require("../controllers/notificat} = require("../controllers/notificati} = require("../controllers/notifadA} = require("../controllers/notificat} =er;
+};

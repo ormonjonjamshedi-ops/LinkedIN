@@ -1,27 +1,52 @@
 const express = require("express");
 const cors = require("cors");
+
 const { prepareData } = require("./src/utils/db");
 const auth = require("./src/middleware/authMiddleware");
 const errorHandler = require("./src/middleware/errorHandler");
 
 prepareData();
+
 const app = express();
-app.use(cors({ origin: process.env.CLIENT_URL || "http://localhost:3000" }));
+
+app.use(cors({
+  origin: process.env.CLIENT_URL || "http://localhost:3000",
+}));
+
 app.use(express.json({ limit: "100kb" }));
 
+// Auth
 app.use("/api/auth", require("./src/routes/auth"));
-// Барои ҳамаи саҳифаҳои дигар токени корбар лозим аст.
+
+// Middleware
 app.use("/api", auth);
+
+// Dev 1
 app.use("/api/users", require("./src/routes/users"));
 app.use("/api/connections", require("./src/routes/connections"));
-app.use("/api/conversations", require("./src/routes/messages"));
 app.use("/api/jobs", require("./src/routes/jobs"));
 
-app.use((req, res) => res.status(404).json({ message: "Маршрут не найден" }));
+// Dev 2
+app.use("/api/conversations", require("./src/routes/messages"));
+app.use("/api/notifications", require("./src/routes/notifications"));
+
+// 404
+app.use((req, res) => {
+  res.status(404).json({
+    message: "Маршрут не найден",
+  });
+});
+
+// Error Handler
 app.use(errorHandler);
 
+// Server
 if (require.main === module) {
   const port = process.env.PORT || 4000;
-  app.listen(port, "localhost", () => console.log("SkillLink API: http://localhost:" + port + "/api"));
+
+  app.listen(port, "localhost", () => {
+    console.log("SkillLink API: http://localhost:" + port + "/api");
+  });
 }
+
 module.exports = app;
