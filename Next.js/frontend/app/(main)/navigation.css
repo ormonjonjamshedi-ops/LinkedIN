@@ -26,3 +26,24 @@
   .topbar nav { gap:14px; }
   .topbar nav a { gap:6px; }
 }
+
+/* Барои панҷ пайванд ва тугмаҳои мавзӯъ ва огоҳиномаҳо ҷой мемонад. */
+@media (min-width:900px) and (max-width:1280px) {
+  .topbar-inner { gap:12px; }
+  .topbar nav a { flex-direction:column; justify-content:center; font-size:12px; gap:4px; }
+  .account { gap:3px; padding-left:5px; }
+}
+@media (min-width:900px) and (max-width:1060px) {
+  .topbar .brand-mark, .topbar .language-select > svg:first-child { display:none; }
+  .topbar .brand { font-size:20px; }
+  .topbar nav { gap:10px; }
+}
+@media (max-width:470px) {
+  .topbar .brand-mark, .topbar .language-select > svg:first-child { display:none; }
+  .topbar .account { gap:2px; }
+  .topbar nav a { font-size:clamp(9px,2.6vw,11px); white-space:normal; line-height:1.15; }
+}
+@media (max-width:360px) {
+  .home-link .brand { font-size:16px; }
+  .topbar .account .language-select { padding-inline:1px; }
+}

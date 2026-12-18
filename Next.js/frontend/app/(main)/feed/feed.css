@@ -29,7 +29,7 @@
 .post-text { color:var(--color-foreground); white-space:pre-wrap; overflow-wrap:anywhere; }
 .post > .post-text { margin:16px 0; font-size:15px; line-height:1.65; }
 .post-image { width:100%; max-height:460px; object-fit:contain; background:var(--color-muted); border-radius:10px; }
-.post footer { margin-top:16px; padding-top:11px; border-top:1px solid var(--color-border); gap:20px; }
+.post footer { flex-wrap:wrap; margin-top:16px; padding-top:11px; border-top:1px solid var(--color-border); gap:20px; }
 .post footer button { padding:7px 10px; gap:7px; border-radius:8px; color:var(--color-muted-foreground); font-size:13px; font-weight:600; }
 .post footer button:hover,.post footer button:is([aria-pressed="true"],[aria-expanded="true"]) { background:var(--color-accent); color:var(--color-accent-foreground); }
 .post-comments { margin-top:12px; font-size:13px; }
@@ -56,7 +56,10 @@
 @container (max-width:480px) {
   .feed-hero { padding:20px; min-height:170px; gap:16px; }
   .feed-hero [data-slot="button"] { font-size:12px; padding-inline:9px; height:36px; }
-  .feed-tabs button { padding:8px 5px; font-size:11px; }
+  .feed-tabs button { flex:1 0 28%; padding:8px 4px; font-size:12px; }
+  .post footer { gap:4px; justify-content:space-between; }
+  .post footer button { padding:8px 6px; gap:5px; }
+  .post footer button:last-child { margin-left:0; }
   .post-form > .post-line > [data-slot="avatar"] { display:none; }
   .post header > div:first-child { min-width:0; }
   .post-date { margin-left:50px; }

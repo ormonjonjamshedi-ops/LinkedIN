@@ -4,10 +4,20 @@ import { useLanguage } from "@/i18n/Language";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { BriefcaseBusiness, GraduationCap, MapPin, Users } from "lucide-react";
+import {
+  BriefcaseBusiness,
+  GraduationCap,
+  MapPin,
+  Users,
+  Rss,
+  Check,
+  Plus,
+  ThumbsUp,
+} from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { api, useMe } from "@/lib/api";
+import { Button } from "@/components/ui/button";
+import { api, useMe, useSave } from "@/lib/api";
 import type { Profile } from "@/lib/types";
 import { Avatar, Loading, Problem } from "@/components/Common";
 import { ConnectionActions, Suggestions } from "@/components/People";
@@ -23,6 +33,8 @@ import { RecommendedJobs } from "@/components/Jobs";
 export default function ProfilePage() {
   const { t, formatDate, sample } = useLanguage();
   const me = useMe();
+  const follow = useSave();
+  const endorse = useSave();
   const { id } = useParams<{ id: string }>();
   const profile = useQuery({
     queryKey: ["profile", id],
@@ -32,7 +44,7 @@ export default function ProfilePage() {
     refetchInterval: 4000,
   });
 
-  if (profile.isPending) return <Loading />;
+  if (profile.isPending) return <Loading card />;
   if (profile.error) return <Problem error={profile.error} retry={profile.refetch} />;
   const person = profile.data;
   const mine = person.id === me.data?.id;
@@ -65,6 +77,27 @@ export default function ProfilePage() {
             </h1>
             <p className="headline">{person.headline}</p>
             <div className="details">
+              {!mine && (
+                <Button
+                  size="sm"
+                  variant={person.followedByMe ? "secondary" : "outline"}
+                  aria-pressed={person.followedByMe}
+                  disabled={follow.isPending}
+                  onClick={() =>
+                    follow.mutate({
+                      path: "/users/" + person.id + "/follow",
+                      method: person.followedByMe ? "DELETE" : "PUT",
+                      success: person.followedByMe ? t.unfollowed : t.followed,
+                    })
+                  }
+                >
+                  {person.followedByMe ? <Check /> : <Plus />}
+                  {person.followedByMe ? t.unfollow : t.follow}
+                </Button>
+              )}
+              <span>
+                <Rss size={15} /> {t.followers} · {person.followersCount}
+              </span>
               {person.location && (
                 <span>
                   <MapPin size={16} /> {demoText(person.location)}
@@ -93,9 +126,35 @@ export default function ProfilePage() {
           </div>
           <div className="actions">
             {person.skills.length === 0 && <p>{t.emptySkills}</p>}
-            {person.skills.map((skill) => (
+            {person.endorsements.map(({ skill, count, endorsedByMe }) => (
               <Badge variant="secondary" className="skill" key={skill}>
                 <span>{skill}</span>
+                {mine && count > 0 && (
+                  <span className="inline-flex items-center gap-1">
+                    <ThumbsUp size={13} /> {count}
+                  </span>
+                )}
+                {!mine && (
+                  <Button
+                    size="xs"
+                    variant={endorsedByMe ? "default" : "ghost"}
+                    className="rounded-full"
+                    aria-pressed={endorsedByMe}
+                    title={endorsedByMe ? t.unendorse : t.endorse}
+                    aria-label={(endorsedByMe ? t.unendorse : t.endorse) + " · " + skill + " · " + count}
+                    disabled={endorse.isPending}
+                    onClick={() =>
+                      endorse.mutate({
+                        path: "/users/" + person.id + "/endorse",
+                        method: endorsedByMe ? "DELETE" : "PUT",
+                        body: { skill },
+                        success: endorsedByMe ? t.unendorsed : t.endorsed,
+                      })
+                    }
+                  >
+                    <ThumbsUp fill={endorsedByMe ? "currentColor" : "none"} /> {count}
+                  </Button>
+                )}
                 {mine && <RemoveEntry name={skill} path="/users/me/skills" />}
               </Badge>
             ))}

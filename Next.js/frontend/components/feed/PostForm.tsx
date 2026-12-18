@@ -28,6 +28,7 @@ export default function PostForm({ user, post, onDone }: Props) {
     save.mutate({
       path: post ? "/posts/" + post.id : "/posts",
       method: post ? "PUT" : "POST",
+      success: post ? t.changesSaved : t.postPublished,
       body: { text: text.trim(), imageUrl: imageUrl.trim() },
     });
   }

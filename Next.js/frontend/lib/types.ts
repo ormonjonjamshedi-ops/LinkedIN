@@ -30,6 +30,9 @@ export type Profile = Person & {
   skills: string[];
   experience: Experience[];
   education: Education[];
+  followersCount: number;
+  followedByMe: boolean;
+  endorsements: { skill: string; count: number; endorsedByMe: boolean }[];
   connectionsCount: number;
   connection: {
     id: number;
@@ -60,6 +63,7 @@ export type Job = {
   type: "remote" | "office" | "hybrid";
   requirements: string[];
   createdAt: string;
+  savedByMe: boolean;
   appliedByMe: boolean;
 };
 
@@ -70,6 +74,12 @@ export type Post = {
   imageUrl: string;
   createdAt: string;
   updatedAt: string;
+  bookmarkedByMe: boolean;
+  repostedByMe: boolean;
+  repostsCount: number;
+  sharedBy?: Person;
+  sharedAt?: string;
+  following: boolean;
   likedByMe: boolean;
   likesCount: number;
   commentsCount: number;

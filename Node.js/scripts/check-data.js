@@ -1,11 +1,20 @@
 const path = require("node:path");
 const { readData } = require("../src/utils/db");
 
-// Ин фармон танҳо мехонад. Баъди якҷояшавӣ ҳамаи 8 файл бояд дастрас бошанд.
+// Ин фармон фақат сохтор ва ID-ҳоро месанҷад.
 const directory = process.argv[2] || path.join(__dirname, "../seed");
-const required = ["users", "connections", "jobs", "applications", "notifications", "messages"];
-const feed = ["posts", "comments"];
-const names = [...required, ...feed];
+const names = [
+  "users",
+  "connections",
+  "jobs",
+  "applications",
+  "notifications",
+  "messages",
+  "posts",
+  "comments",
+  "follows",
+  "endorsements",
+];
 let checked = 0;
 
 for (const name of names) {
@@ -21,12 +30,8 @@ for (const name of names) {
     console.log("OK", name + ".json", rows.length);
     checked++;
   } catch (error) {
-    if (error.code === "ENOENT" && feed.includes(name)) {
-      console.log("Not included in this directory:", name + ".json");
-    } else {
-      console.error(name + ".json", error.message);
-      process.exitCode = 1;
-    }
+    console.error(name + ".json", error.message);
+    process.exitCode = 1;
   }
 }
 

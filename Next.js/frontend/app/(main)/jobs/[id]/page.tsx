@@ -12,7 +12,7 @@ import { Card } from "@/components/ui/card";
 import { api, useMe, useSave } from "@/lib/api";
 import type { Job } from "@/lib/types";
 import { Loading, Problem } from "@/components/Common";
-import { CompanyLogo } from "@/components/Jobs";
+import { CompanyLogo, SaveJob } from "@/components/Jobs";
 
 export default function JobPage() {
   const { t, formatDate, sample } = useLanguage();
@@ -35,11 +35,14 @@ export default function JobPage() {
           <ArrowLeft size={16} /> {t.backToJobs}
         </Link>
         <Card className="vacancy">
-          <div className="person">
-            <CompanyLogo job={job} />
-            <b>
-              {sample(job.company)} · {sample(job.location)}
-            </b>
+          <div className="flex items-center justify-between gap-2">
+            <div className="person">
+              <CompanyLogo job={job} />
+              <b>
+                {sample(job.company)} · {sample(job.location)}
+              </b>
+            </div>
+            <SaveJob job={job} />
           </div>
           <h1>{sample(job.title)}</h1>
           <p>
@@ -66,7 +69,12 @@ export default function JobPage() {
             onSubmit={(event) => {
               event.preventDefault();
               const body = Object.fromEntries(new FormData(event.currentTarget));
-              save.mutate({ path: "/jobs/" + job.id + "/apply", method: "POST", body });
+              save.mutate({
+                path: "/jobs/" + job.id + "/apply",
+                method: "POST",
+                success: t.applicationSent,
+                body,
+              });
             }}
           >
             <h2>{t.apply}</h2>

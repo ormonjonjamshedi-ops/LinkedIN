@@ -5,34 +5,66 @@ import { useLanguage } from "@/i18n/Language";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { api, useMe } from "@/lib/api";
-import type { Person } from "@/lib/types";
+import PostCard from "@/components/feed/PostCard";
+import type { Person, Post } from "@/lib/types";
 import { Loading, Problem } from "@/components/Common";
 import { SearchResult, Suggestions } from "@/components/People";
 
 export default function SearchPage() {
   const { t } = useLanguage();
-  const me = useMe();
+  const { data: user } = useMe();
   const q = useSearchParams().get("q")?.trim() || "";
+  const query = new URLSearchParams({ q });
   const results = useQuery({
     queryKey: ["search", q],
-    queryFn: () => api<Person[]>("/users/search?" + new URLSearchParams({ q })),
-    enabled: !!q && !!me.data,
+    queryFn: ({ signal }) => api<Person[]>("/users/search?" + query, "GET", undefined, signal),
+    enabled: !!q && !!user,
+  });
+
+  const posts = useQuery({
+    queryKey: ["posts", "search", q],
+    queryFn: ({ signal }) => api<Post[]>("/posts?" + query, "GET", undefined, signal),
+    enabled: !!q && !!user,
   });
 
   return (
     <main className="columns">
-      <Card>
-        <h1>{t.searchTitle}</h1>
-        {!q && <p>{t.searchHint}</p>}
-        {q && <p>{t.results.replace("{query}", () => q)}</p>}
-        {q && results.isPending && <Loading />}
-        {results.error && <Problem error={results.error} retry={results.refetch} />}
-        {results.data?.length === 0 && <p className="empty">{t.noResults}</p>}
-        {results.data?.map((person) => (
-          <SearchResult key={person.id} person={person} />
-        ))}
-      </Card>
-      {me.data && (
+      <div className="stack feed">
+        <Card>
+          <h1>{t.searchTitle}</h1>
+          {!q && <p>{t.searchHint}</p>}
+          {q && <p>{t.results.replace("{query}", () => q)}</p>}
+          {q && (
+            <h2 className="mt-4">
+              {t.peopleResults} <span className="count">{results.data?.length ?? "…"}</span>
+            </h2>
+          )}
+          {q && results.isPending && <Loading />}
+          {results.error && <Problem error={results.error} retry={results.refetch} />}
+          {results.data?.length === 0 && <p className="empty">{t.noResults}</p>}
+          {results.data?.map((person) => (
+            <SearchResult key={person.id} person={person} />
+          ))}
+        </Card>
+        {q && user && (
+          <>
+            <h2>
+              {t.postResults} <span className="count">{posts.data?.length ?? "…"}</span>
+            </h2>
+            {posts.isPending && <Loading card />}
+            {posts.error && <Problem error={posts.error} retry={posts.refetch} />}
+            {posts.data?.length === 0 && (
+              <Card>
+                <p>{t.noResults}</p>
+              </Card>
+            )}
+            {posts.data?.map((post) => (
+              <PostCard key={post.id} post={post} myId={user.id} />
+            ))}
+          </>
+        )}
+      </div>
+      {user && (
         <aside>
           <Suggestions compact />
         </aside>

@@ -3,11 +3,14 @@ const { text, validUrl, userCard } = require("../utils/fields");
 const createNotification = require("../utils/createNotification");
 
 function postCard(post, userId, users, comments) {
-  const { likes, ...fields } = post;
+  const { likes, bookmarks = [], reposts = [], ...fields } = post;
   const author = users.find((user) => user.id === post.authorId);
   return {
     ...fields,
     author: userCard(author),
+    bookmarkedByMe: bookmarks.includes(userId),
+    repostedByMe: reposts.some((item) => item.userId === userId),
+    repostsCount: reposts.length,
     likesCount: likes.length,
     likedByMe: likes.includes(userId),
     commentsCount: comments.filter((item) => item.postId === post.id).length,
@@ -17,9 +20,32 @@ function postCard(post, userId, users, comments) {
 function getPosts(req, res) {
   const users = readData("users");
   const comments = readData("comments");
-  const posts = readData("posts");
-  posts.sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id);
-  res.json(posts.map((post) => postCard(post, req.userId, users, comments)));
+  const query = text(req.query.q).toLowerCase();
+  const follows = readData("follows").filter((row) => row.userId === req.userId);
+  const following = new Set(follows.map((row) => row.targetId));
+  const feed = [];
+
+  for (const post of readData("posts")) {
+    if (query && !post.text.toLowerCase().includes(query)) continue;
+    const card = postCard(post, req.userId, users, comments);
+    feed.push({ ...card, following: following.has(post.authorId) });
+
+    // Дар ҷустуҷӯ ҳар матн танҳо як бор нишон дода мешавад.
+    if (query) continue;
+    for (const share of post.reposts || []) {
+      const person = users.find((user) => user.id === share.userId);
+      if (!person) continue;
+      feed.push({
+        ...card,
+        sharedBy: userCard(person),
+        sharedAt: share.createdAt,
+        following: following.has(share.userId),
+      });
+    }
+  }
+
+  feed.sort((a, b) => (b.sharedAt || b.createdAt).localeCompare(a.sharedAt || a.createdAt) || b.id - a.id);
+  res.json(feed);
 }
 
 // Один поиск для всех действий с публикацией.
@@ -64,6 +90,29 @@ function deletePost(req, res) {
   writeData("comments", readData("comments").filter((row) => row.postId !== id));
   writeData("notifications", readData("notifications").filter((row) => row.postId !== id));
   res.status(204).end();
+}
+
+// PUT илова мекунад, DELETE хориҷ мекунад. Дархости такрорӣ нусха намесозад.
+function bookmark(req, res) {
+  const ids = new Set(req.post.bookmarks || []);
+  if (req.method === "PUT") ids.add(req.userId);
+  else ids.delete(req.userId);
+  req.post.bookmarks = [...ids];
+  writeData("posts", req.posts);
+  res.json({ bookmarkedByMe: ids.has(req.userId) });
+}
+
+function repost(req, res) {
+  const shares = req.post.reposts || [];
+  const exists = shares.some((item) => item.userId === req.userId);
+  if (req.method === "DELETE") {
+    req.post.reposts = shares.filter((item) => item.userId !== req.userId);
+  } else if (!exists) {
+    shares.push({ userId: req.userId, createdAt: new Date().toISOString() });
+    req.post.reposts = shares;
+  }
+  writeData("posts", req.posts);
+  res.json({ repostedByMe: req.method === "PUT", repostsCount: req.post.reposts.length });
 }
 
 function toggleLike(req, res) {
@@ -121,6 +170,8 @@ module.exports = {
   checkAuthor,
   updatePost: save,
   deletePost,
+  bookmark,
+  repost,
   toggleLike,
   getComments,
   addComment,

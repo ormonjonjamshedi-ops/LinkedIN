@@ -1,4 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@/components/ui/toast";
+import { useLanguage } from "@/i18n/Language";
 import type { Person } from "./types";
 
 const baseUrl = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api").replace(/\/+$/, "");
@@ -53,14 +55,18 @@ export function useMe() {
   });
 }
 
-type Change = { path: string; method: "POST" | "PUT" | "DELETE"; body?: unknown };
+type Change = { path: string; method: "POST" | "PUT" | "DELETE"; body?: unknown; success?: string };
 
 // Пас аз сабт TanStack Query маълумоти саҳифаҳои фаъолро аз нав мегирад.
 export function useSave(onSaved?: () => void) {
   const client = useQueryClient();
+  const toast = useToast();
+  const { t } = useLanguage();
   return useMutation({
     mutationFn: ({ path, method, body }: Change) => api(path, method, body),
-    onSuccess: async () => {
+    onError: toast.onError,
+    onSuccess: async (_, action) => {
+      toast.show(action.success || t.changesSaved);
       await client.invalidateQueries();
       onSaved?.();
     },

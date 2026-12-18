@@ -41,8 +41,76 @@ router.get("/:id", (req, res) => {
         );
   const { email, passwordHash, ...profile } = user;
   const connectionsCount = links.filter((row) => row.status === "accepted").length;
-  res.json({ ...profile, connectionsCount, connection: connection || null });
+  const followers = readData("follows").filter((item) => item.targetId === user.id);
+  const votes = readData("endorsements").filter((item) => item.targetId === user.id);
+  const endorsements = user.skills.map((skill) => {
+    const matching = votes.filter((item) => item.skill === skill);
+    return {
+      skill,
+      count: matching.length,
+      endorsedByMe: matching.some((item) => item.userId === req.userId),
+    };
+  });
+  res.json({
+    ...profile,
+    connectionsCount,
+    connection: connection || null,
+    followersCount: followers.length,
+    followedByMe: followers.some((item) => item.userId === req.userId),
+    endorsements,
+  });
 });
+
+// Обуна ва тасдиқи малака ба рӯйхати тамосҳо таъсир намерасонанд.
+function otherProfile(req, res, next) {
+  req.target = readData("users").find((user) => user.id === Number(req.params.id));
+  if (!req.target) return res.status(404).json({ message: "Профиль не найден" });
+  if (req.target.id === req.userId) {
+    return res.status(400).json({ message: "Выберите другого пользователя" });
+  }
+  next();
+}
+
+function follow(req, res) {
+  const targetId = req.target.id;
+  const rows = readData("follows");
+  const mine = rows.find((item) => item.userId === req.userId && item.targetId === targetId);
+  if (req.method === "DELETE") {
+    writeData(
+      "follows",
+      rows.filter((item) => item !== mine),
+    );
+  } else if (!mine) {
+    rows.push({ id: nextId(rows), userId: req.userId, targetId });
+    writeData("follows", rows);
+  }
+  res.status(204).end();
+}
+
+function endorse(req, res) {
+  const skill = text(req.body?.skill);
+  if (!req.target.skills.includes(skill)) return res.status(404).json({ message: "Навык не найден" });
+  const targetId = req.target.id;
+  const rows = readData("endorsements");
+  const mine = rows.find(
+    (item) => item.userId === req.userId && item.targetId === targetId && item.skill === skill,
+  );
+  if (req.method === "DELETE") {
+    writeData(
+      "endorsements",
+      rows.filter((item) => item !== mine),
+    );
+  } else if (!mine) {
+    rows.push({ id: nextId(rows), userId: req.userId, targetId, skill });
+    writeData("endorsements", rows);
+  }
+  res.status(204).end();
+}
+
+router.put("/:id/follow", otherProfile, follow);
+router.delete("/:id/follow", otherProfile, follow);
+router.put("/:id/endorse", otherProfile, endorse);
+router.delete("/:id/endorse", otherProfile, endorse);
 
 // ID-ро аз токен мегирем. Корбар фақат профили худашро иваз мекунад.
 router.use("/me", (req, res, next) => {
@@ -168,6 +236,12 @@ router.delete("/me/skills", (req, res) => {
   const skills = req.profile.skills;
   const index = skills.indexOf(text(req.body?.skill));
   if (index === -1) return res.status(404).json({ message: "Навык не найден" });
+  const removed = skills[index];
+  const votes = readData("endorsements");
+  writeData(
+    "endorsements",
+    votes.filter((row) => row.targetId !== req.userId || row.skill !== removed),
+  );
   skills.splice(index, 1);
   writeData("users", req.users);
   res.json({ skills });

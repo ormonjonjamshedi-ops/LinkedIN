@@ -2,6 +2,7 @@
 
 import { useLanguage, LanguageSwitcher } from "@/i18n/Language";
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -42,6 +43,26 @@ export function Header({ user, notifications }: HeaderProps) {
   const router = useRouter();
   const pathname = usePathname();
   const search = useSearchParams().get("q") || "";
+  const input = useRef<HTMLInputElement>(null);
+  const timer = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    // Ҳангоми навиштан ҷавоби қаблӣ набояд ҳарфи навро пок кунад.
+    if (input.current && document.activeElement !== input.current) {
+      window.clearTimeout(timer.current);
+      input.current.value = search;
+    }
+  }, [pathname, search]);
+
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  function find(value: string) {
+    const q = value.trim();
+    const url = "/search?" + new URLSearchParams({ q });
+    if (pathname === "/search") router.replace(url, { scroll: false });
+    else router.push(url);
+  }
+
   const requests = useQuery({
     queryKey: ["requests"],
     queryFn: () => api<Contact[]>("/connections/requests"),
@@ -74,15 +95,22 @@ export function Header({ user, notifications }: HeaderProps) {
           role="search"
           onSubmit={(event) => {
             event.preventDefault();
-            const q = String(new FormData(event.currentTarget).get("q")).trim();
-            router.push("/search?" + new URLSearchParams({ q }));
+            window.clearTimeout(timer.current);
+            find(input.current?.value || "");
           }}
         >
           <button type="submit" aria-label={t.search}>
             <Search size={18} />
           </button>
           <Input
-            key={search}
+            ref={input}
+            onChange={(event) => {
+              const value = event.target.value;
+              window.clearTimeout(timer.current);
+              if (!value.trim() && pathname !== "/search") return;
+              // Баъди 350 мс бе ҳарфи нав ҷустуҷӯро оғоз мекунем.
+              timer.current = window.setTimeout(() => find(value), 350);
+            }}
             defaultValue={search}
             name="q"
             type="search"

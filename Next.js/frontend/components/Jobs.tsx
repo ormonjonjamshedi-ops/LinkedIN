@@ -2,12 +2,13 @@
 
 import { useLanguage } from "@/i18n/Language";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Check, MapPin } from "lucide-react";
+import { Bookmark, ArrowRight, ArrowUpRight, Check, MapPin } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { useQuery } from "@tanstack/react-query";
 import type { Job } from "@/lib/types";
-import { api, useMe } from "@/lib/api";
+import { Button } from "@/components/ui/button";
+import { api, useMe, useSave } from "@/lib/api";
 import { Loading, Problem } from "./Common";
 
 export const formats = ["remote", "hybrid", "office"] as const;
@@ -54,6 +55,32 @@ export function CompanyLogo({ job }: { job: Job }) {
   );
 }
 
+export function SaveJob({ job }: { job: Job }) {
+  const { t, sample } = useLanguage();
+  const save = useSave();
+  const label = job.savedByMe ? t.unsaveJob : t.saveJob;
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      className="rounded-full text-muted-foreground aria-pressed:text-primary"
+      title={label}
+      aria-pressed={job.savedByMe}
+      aria-label={label + " · " + sample(job.title)}
+      disabled={save.isPending}
+      onClick={() =>
+        save.mutate({
+          path: "/jobs/" + job.id + "/save",
+          method: job.savedByMe ? "DELETE" : "PUT",
+          success: job.savedByMe ? t.jobUnsaved : t.jobSaved,
+        })
+      }
+    >
+      <Bookmark className="size-5" fill={job.savedByMe ? "currentColor" : "none"} />
+    </Button>
+  );
+}
+
 export function JobLink({ job, compact = false }: { job: Job; compact?: boolean }) {
   const { t, formatDate, sample } = useLanguage();
   const title = sample(job.title);
@@ -83,29 +110,33 @@ export function JobLink({ job, compact = false }: { job: Job; compact?: boolean 
     );
 
   return (
-    <Link className="job-opening group" href={"/jobs/" + job.id}>
-      <Card className="h-full transition-colors group-hover:border-blue-300">
-        <div className="flex items-center gap-3">
-          <CompanyLogo job={job} />
-          <div className="flex-1">
-            <h2 className="group-hover:text-primary">{title}</h2>
-            <p className="mt-0.5">{company}</p>
+    <div className="job-opening relative">
+      <Link className="group block h-full" href={"/jobs/" + job.id}>
+        <Card className="h-full transition-colors group-hover:border-blue-300">
+          <div className="flex items-center gap-3 pr-9">
+            <CompanyLogo job={job} />
+            <div className="flex-1">
+              <h2 className="group-hover:text-primary">{title}</h2>
+              <p className="mt-0.5">{company}</p>
+            </div>
           </div>
-          <ArrowUpRight size={20} className="text-muted-foreground group-hover:text-primary" />
-        </div>
-        <p className="my-5 flex-1 text-slate-600">{sample(job.description)}</p>
-        <div className="flex flex-wrap items-center gap-3 border-t pt-4 text-[13px] text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5">
-            <MapPin size={15} />
-            {location}
-          </span>
-          {status}
-          <time className="ms-auto" dateTime={job.createdAt}>
-            {formatDate(job.createdAt)}
-          </time>
-        </div>
-      </Card>
-    </Link>
+          <p className="my-5 flex-1 text-slate-600">{sample(job.description)}</p>
+          <div className="flex flex-wrap items-center gap-3 border-t pt-4 text-[13px] text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5">
+              <MapPin size={15} />
+              {location}
+            </span>
+            {status}
+            <time className="ms-auto" dateTime={job.createdAt}>
+              {formatDate(job.createdAt)}
+            </time>
+          </div>
+        </Card>
+      </Link>
+      <div className="absolute right-4 top-4">
+        <SaveJob job={job} />
+      </div>
+    </div>
   );
 }
 

@@ -1,5 +1,6 @@
 import { useLanguage } from "@/i18n/Language";
-import { LoaderCircle, RotateCw, Undo2 } from "lucide-react";
+import { Skeleton } from "./ui/skeleton";
+import { RotateCw, Undo2 } from "lucide-react";
 import { useState } from "react";
 import { Avatar as Photo, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -15,12 +16,28 @@ export function Brand() {
   );
 }
 
-export function Loading() {
+export function Loading({ card = false }: { card?: boolean }) {
   const { t } = useLanguage();
   return (
-    <div className="loading" role="status">
-      <LoaderCircle size={20} />
-      {t.loading}
+    <div
+      role="status"
+      className={card ? "rounded-xl border bg-card p-5" : "w-full max-w-3xl py-4 mx-auto"}
+    >
+      <span className="sr-only">{t.loading}</span>
+      <div className="flex items-center gap-3">
+        <Skeleton className="size-11 shrink-0 rounded-full" />
+        <div className="flex-1 space-y-2">
+          <Skeleton className="h-3.5 w-2/5" />
+          <Skeleton className="h-3 w-1/4" />
+        </div>
+      </div>
+      {card && (
+        <div className="mt-5 space-y-2.5">
+          <Skeleton className="h-3 w-full" />
+          <Skeleton className="h-3 w-4/5" />
+          <Skeleton className="mt-5 h-8 w-1/3" />
+        </div>
+      )}
     </div>
   );
 }

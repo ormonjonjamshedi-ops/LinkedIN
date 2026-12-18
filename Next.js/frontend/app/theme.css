@@ -44,3 +44,13 @@ html[data-theme="dark"] {
   .theme-switch svg { transition:transform .32s cubic-bezier(.2,.7,.2,1); }
   body,.topbar,[data-slot="card"],.chat-history,.bubble,.notice,.auth,.theme-switch { transition:background-color .22s,color .2s,border-color .22s; }
 }
+[data-theme="dark"] :is(.headline,.details,.about,.vacancy p,.vacancy ul,.entry p,.entry-symbol,.entry .tool,.company + div p) {
+  color:var(--color-muted-foreground);
+}
+[data-theme="dark"] :is(.topbar nav a[aria-current],.post a.text-primary,.details a,.text-btn) {
+  color:#9ebdff;
+}
+[data-theme="dark"] .profile-photo { background:var(--color-card); border-color:var(--color-card); }
+[data-theme="dark"] :is(.entry + .entry,.career-divider,.profile-about,.row + .row) {
+  border-color:var(--color-border);
+}

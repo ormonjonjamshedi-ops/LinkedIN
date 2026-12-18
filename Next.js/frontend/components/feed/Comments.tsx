@@ -40,7 +40,7 @@ export default function Comments({ postId }: { postId: number }) {
       ))}
       <form className="post-line" onSubmit={(event) => {
         event.preventDefault();
-        if (text.trim() && !send.isPending) send.mutate({ path, method: "POST", body: { text } });
+        if (text.trim() && !send.isPending) send.mutate({ path, method: "POST", success: t.commentSent, body: { text } });
       }}>
         <Input
           placeholder={t.commentHint}

@@ -258,3 +258,103 @@ test("Applications survive restart and stay private", async () => {
   assert.equal((await request(first, "GET", "/jobs/1", 200)).appliedByMe, true);
   assert.equal((await request(second, "GET", "/jobs/1", 200)).appliedByMe, false);
 });
+
+// Бонусҳо дар ҳамон нусхаи муваққатии маълумот санҷида мешаванд.
+test("Bookmarks and saved jobs stay private, persist and can be removed", async () => {
+  for (const path of ["/posts/1/bookmark", "/jobs/1/save"]) {
+    await request("", "PUT", path, 401);
+    await request(first, "PUT", path, 200, { userId: 2 });
+    await request(first, "PUT", path, 200);
+  }
+  prepareData();
+  const post = async (token) => (await request(token, "GET", "/posts", 200)).find((p) => p.id === 1);
+  assert.equal((await post(first)).bookmarkedByMe, true);
+  assert.equal((await post(second)).bookmarkedByMe, false);
+  assert.equal((await post(second)).bookmarks, undefined);
+  assert.equal(readData("posts").find((p) => p.id === 1).bookmarks.length, 1);
+  const jobs = await request(first, "GET", "/jobs", 200);
+  assert.deepEqual(jobs.filter((job) => job.savedByMe).map((job) => job.id), [1]);
+  const otherJob = await request(second, "GET", "/jobs/1", 200);
+  assert.equal(otherJob.savedByMe, false);
+  assert.equal(otherJob.savedBy, undefined);
+  await request(first, "DELETE", "/jobs/1/save", 200);
+  await request(first, "DELETE", "/posts/1/bookmark", 200);
+  assert.equal((await post(first)).bookmarkedByMe, false);
+  assert.equal((await request(first, "GET", "/jobs/1", 200)).savedByMe, false);
+  await request(first, "PUT", "/jobs/999/save", 404);
+  await request(first, "PUT", "/posts/999/bookmark", 404);
+});
+
+test("Reposts show the original content, allow undo and disappear with the original", async () => {
+  const original = await request(first, "POST", "/posts", 201, { text: "Test repost" });
+  const path = "/posts/" + original.id;
+  await request("", "PUT", path + "/repost", 401);
+  await request(second, "PUT", path + "/repost", 200, { userId: 3 });
+  await request(second, "PUT", path + "/repost", 200);
+  await request(second, "PUT", path, 403, { text: "invalid" });
+  await request(first, "PUT", path, 200, { text: "Edited ShareExample" });
+  await request(third, "POST", path + "/like", 200);
+  await request(third, "POST", path + "/comments", 201, { text: "Hello" });
+  const feed = async () => (await request(third, "GET", "/posts", 200)).filter((p) => p.id === original.id);
+  const entries = await feed();
+  assert.equal(entries.length, 2);
+  const shared = entries.find((post) => post.sharedBy);
+  assert.equal(shared.sharedBy.id, 2);
+  assert.equal(shared.sharedBy.email, undefined);
+  assert.equal(shared.author.id, 1);
+  assert.equal(shared.text, "Edited ShareExample");
+  assert.equal(shared.likesCount, 1);
+  assert.equal(shared.commentsCount, 1);
+  assert.equal(shared.repostsCount, 1);
+  assert.equal(shared.repostedByMe, false);
+  const found = await request(second, "GET", "/posts?q=shareEXAMPLE", 200);
+  assert.equal(found.length, 1);
+  assert.equal(found[0].repostedByMe, true);
+  assert.equal(found[0].sharedBy, undefined);
+  await request(second, "DELETE", path + "/repost", 200);
+  assert.equal((await feed()).length, 1);
+  await request(second, "PUT", path + "/repost", 200);
+  await request(first, "DELETE", path, 204);
+  assert.deepEqual(await feed(), []);
+  await request(second, "PUT", path + "/repost", 404);
+});
+
+test("Follow does not create a connection or grant access to a conversation", async () => {
+  const before = readData("connections");
+  await request(first, "PUT", "/users/1/follow", 400);
+  await request(first, "PUT", "/users/999/follow", 404);
+  await request(first, "PUT", "/users/4/follow", 204);
+  await request(first, "PUT", "/users/4/follow", 204);
+  const profile = await request(first, "GET", "/users/4", 200);
+  assert.equal(profile.followedByMe, true);
+  assert.equal(profile.followersCount, 1);
+  assert.equal((await request(second, "GET", "/users/4", 200)).followedByMe, false);
+  const feed = await request(first, "GET", "/posts", 200);
+  assert.ok(feed.some((post) => post.author.id === 4 && post.following));
+  assert.deepEqual(readData("connections"), before);
+  assert.equal(canMessage(1, 4), false);
+  await request(first, "DELETE", "/users/4/follow", 204);
+  assert.equal((await request(first, "GET", "/users/4", 200)).followersCount, 0);
+});
+
+test("Endorse only real skills of others and clear endorsements when the skill is deleted", async () => {
+  const data = { skill: "Figma" };
+  const path = "/users/2/endorse";
+  await request(second, "PUT", path, 400, data);
+  await request(first, "PUT", path, 404, { skill: "Unknown" });
+  await request(first, "PUT", path, 204, data);
+  await request(first, "PUT", path, 204, data);
+  await request(third, "PUT", path, 204, data);
+  async function skill(token) {
+    const profile = await request(token, "GET", "/users/2", 200);
+    return profile.endorsements.find((item) => item.skill === data.skill);
+  }
+  assert.equal((await skill(second)).count, 2);
+  assert.equal((await skill(first)).endorsedByMe, true);
+  await request(first, "DELETE", path, 204, data);
+  assert.equal((await skill(first)).count, 1);
+  assert.equal((await skill(first)).endorsedByMe, false);
+  await request(second, "DELETE", "/users/me/skills", 200, data);
+  await request(second, "POST", "/users/me/skills", 201, data);
+  assert.equal((await skill(third)).count, 0);
+});

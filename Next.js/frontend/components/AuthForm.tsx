@@ -10,6 +10,7 @@ import { api, ApiError } from "@/lib/api";
 import { useAuth, type LoginResult } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useToast } from "@/components/ui/toast";
 import ThemeSwitch from "./ThemeSwitch";
 import { Brand, Loading, Problem } from "./Common";
 
@@ -17,10 +18,12 @@ export default function AuthForm({ signup = false }: { signup?: boolean }) {
   const { t, errorText } = useLanguage();
   const router = useRouter();
   const auth = useAuth();
+  const toast = useToast();
   const [visible, setVisible] = useState(false);
   const login = useMutation({
     mutationFn: (values: object) =>
       api<LoginResult>(signup ? "/auth/register" : "/auth/login", "POST", values),
+    onError: toast.onError,
     onSuccess: auth.login,
   });
 
@@ -57,7 +60,10 @@ export default function AuthForm({ signup = false }: { signup?: boolean }) {
       <section className="auth-content">
         <div className="auth-top">
           <Brand />
-          <div className="auth-theme"><ThemeSwitch /><LanguageSwitcher /></div>
+          <div className="auth-theme">
+            <ThemeSwitch />
+            <LanguageSwitcher />
+          </div>
         </div>
         <form
           className="form auth-form"
