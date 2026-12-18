@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage, LanguageSwitcher } from "@/i18n/Language";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -12,6 +13,7 @@ import { Brand, Problem } from "./Common";
 type Session = { token: string; user: Person };
 
 export default function AuthForm({ signup = false }: { signup?: boolean }) {
+  const { t } = useLanguage();
   const router = useRouter();
   const client = useQueryClient();
   const [visible, setVisible] = useState(false);
@@ -32,14 +34,15 @@ export default function AuthForm({ signup = false }: { signup?: boolean }) {
         <Brand />
         <div>
           <h1>
-            Развивай карьеру.
+            {t.career}
             <br />
-            <em>Расширяй связи.</em>
+            <em>{t.connect}</em>
           </h1>
-          <p>Знакомьтесь со специалистами и находите новые возможности для роста.</p>
+          <p>{t.intro}</p>
         </div>
       </section>
       <section className="auth-content">
+        <LanguageSwitcher />
         <form
           className="form auth-form"
           onSubmit={(event) => {
@@ -48,33 +51,29 @@ export default function AuthForm({ signup = false }: { signup?: boolean }) {
           }}
         >
           <header>
-            <h2>{signup ? "Создать профиль" : "Вход в SkillLink"}</h2>
-            <p>
-              {signup
-                ? "Добавьте основные данные для начала работы."
-                : "Войдите, чтобы продолжить работу с профилем."}
-            </p>
+            <h2>{signup ? t.signupTitle : t.loginTitle}</h2>
+            <p>{signup ? t.signupHint : t.loginHint}</p>
           </header>
           {signup && (
             <>
               <div className="pair">
                 <label>
-                  Имя
+                  {t.firstName}
                   <input name="firstName" autoComplete="given-name" required />
                 </label>
                 <label>
-                  Фамилия
+                  {t.lastName}
                   <input name="lastName" autoComplete="family-name" required />
                 </label>
               </div>
               <label>
-                Специализация
-                <input name="headline" placeholder="Frontend Developer" required />
+                {t.headline}
+                <input name="headline" placeholder={t.headlineExample} required />
               </label>
             </>
           )}
           <label>
-            Электронная почта
+            {t.email}
             <span className="field">
               <Mail />
               <input
@@ -87,20 +86,20 @@ export default function AuthForm({ signup = false }: { signup?: boolean }) {
             </span>
           </label>
           <label>
-            Пароль
+            {t.password}
             <span className="field">
               <LockKeyhole />
               <input
                 name="password"
                 type={visible ? "text" : "password"}
-                placeholder={signup ? "Минимум 6 символов" : "Введите пароль"}
+                placeholder={signup ? t.passwordHint : t.enterPassword}
                 required
                 minLength={6}
                 autoComplete={signup ? "new-password" : "current-password"}
               />
               <button
                 type="button"
-                aria-label={visible ? "Скрыть пароль" : "Показать пароль"}
+                aria-label={visible ? t.hidePassword : t.showPassword}
                 onClick={() => setVisible(!visible)}
               >
                 {visible ? <EyeOff /> : <Eye />}
@@ -109,12 +108,11 @@ export default function AuthForm({ signup = false }: { signup?: boolean }) {
           </label>
           {login.error && <Problem error={login.error} />}
           <button className="btn primary" disabled={login.isPending}>
-            {login.isPending ? "Подождите…" : signup ? "Зарегистрироваться" : "Войти"}{" "}
-            <ArrowRight size={18} />
+            {login.isPending ? t.wait : signup ? t.register : t.login} <ArrowRight size={18} />
           </button>
           <p>
-            {signup ? "Уже есть профиль? " : "Нет профиля? "}
-            <Link href={signup ? "/login" : "/register"}>{signup ? "Войти" : "Создать аккаунт"}</Link>
+            {signup ? t.hasProfile : t.noProfile}{" "}
+            <Link href={signup ? "/login" : "/register"}>{signup ? t.login : t.createAccount}</Link>
           </p>
         </form>
       </section>

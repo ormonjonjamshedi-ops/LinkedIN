@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage, LanguageSwitcher } from "@/i18n/Language";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
@@ -11,6 +12,7 @@ import { Avatar, Brand, Loading, Problem } from "@/components/Common";
 import "./dashboard.css";
 
 function Dashboard({ children }: { children: React.ReactNode }) {
+  const { t } = useLanguage();
   const me = useMe();
   const router = useRouter();
   const pathname = usePathname();
@@ -30,9 +32,9 @@ function Dashboard({ children }: { children: React.ReactNode }) {
   const user = me.data;
   const profile = user ? "/profile/" + user.id : "/";
   const links = [
-    { href: profile, name: "Мой профиль", icon: UserRound },
-    { href: "/network", name: "Моя сеть", icon: Users },
-    { href: "/jobs", name: "Вакансии", icon: BriefcaseBusiness },
+    { href: profile, name: t.myProfile, icon: UserRound },
+    { href: "/network", name: t.network, icon: Users },
+    { href: "/jobs", name: t.jobs, icon: BriefcaseBusiness },
   ];
 
   function logout() {
@@ -56,7 +58,8 @@ function Dashboard({ children }: { children: React.ReactNode }) {
             <span>{user.headline}</span>
           </Link>
         )}
-        <nav aria-label="Основное меню">
+        <LanguageSwitcher />
+        <nav aria-label={t.menu}>
           {links.map(({ href, icon: Icon, name }) => (
             <Link
               key={href}
@@ -68,9 +71,9 @@ function Dashboard({ children }: { children: React.ReactNode }) {
             </Link>
           ))}
         </nav>
-        <button className="logout" onClick={logout} aria-label="Выйти">
+        <button className="logout" onClick={logout} aria-label={t.logout}>
           <LogOut size={19} />
-          <span>Выйти</span>
+          <span>{t.logout}</span>
         </button>
       </aside>
       <div className="workspace">
@@ -90,15 +93,16 @@ function Dashboard({ children }: { children: React.ReactNode }) {
               defaultValue={search}
               name="q"
               type="search"
-              placeholder="Поиск по имени или профессии"
-              aria-label="Поиск людей"
+              placeholder={t.searchPlaceholder}
+              aria-label={t.searchTitle}
             />
-            <button aria-label="Найти">
+            <button aria-label={t.search}>
               <ArrowRight />
             </button>
           </form>
+          <LanguageSwitcher />
           {user && (
-            <Link className="account" href={profile} aria-label="Открыть свой профиль">
+            <Link className="account" href={profile} aria-label={t.openProfile}>
               <Avatar user={user} size={37} />
               <b>{user.firstName}</b>
             </Link>

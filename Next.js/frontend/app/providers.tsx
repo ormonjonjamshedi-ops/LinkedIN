@@ -3,6 +3,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { tokenKey } from "@/lib/api";
+import { LanguageProvider } from "@/i18n/Language";
 
 export default function Providers({ children }: { children: React.ReactNode }) {
   const [client] = useState(
@@ -21,5 +22,9 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("storage", syncAccount);
   }, []);
 
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  return (
+    <LanguageProvider>
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    </LanguageProvider>
+  );
 }

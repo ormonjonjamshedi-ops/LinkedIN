@@ -1,10 +1,12 @@
 "use client";
 
+import { useLanguage } from "@/i18n/Language";
 import { useState } from "react";
 import { JobLink, formats, useJobs } from "@/components/Jobs";
 import { Loading, Problem } from "@/components/Common";
 
 export default function JobsPage() {
+  const { t } = useLanguage();
   const jobs = useJobs();
   const [format, setFormat] = useState("");
   const [mine, setMine] = useState(false);
@@ -19,7 +21,7 @@ export default function JobsPage() {
     <main className="job-page">
       <div className="section-head">
         <h1>
-          Вакансии <span className="count">{visible.length}</span>
+          {t.jobs} <span className="count">{visible.length}</span>
         </h1>
       </div>
       <section className="card">
@@ -27,22 +29,20 @@ export default function JobsPage() {
           <select
             value={format}
             onChange={(event) => setFormat(event.target.value)}
-            aria-label="Формат работы"
+            aria-label={t.format}
           >
-            <option value="">Все форматы</option>
-            {Object.entries(formats).map(([key, name]) => (
+            <option value="">{t.allFormats}</option>
+            {formats.map((key) => (
               <option key={key} value={key}>
-                {name}
+                {t[key]}
               </option>
             ))}
           </select>
           <button className="btn" aria-pressed={mine} onClick={() => setMine(!mine)}>
-            Мои отклики
+            {t.myApplications}
           </button>
         </div>
-        {visible.length === 0 && (
-          <p className="empty">{mine ? "Откликов по этим условиям нет." : "Подходящих вакансий нет."}</p>
-        )}
+        {visible.length === 0 && <p className="empty">{mine ? t.noApplications : t.noJobs}</p>}
         {visible.map((job) => (
           <JobLink key={job.id} job={job} />
         ))}
