@@ -40,6 +40,16 @@ export type Profile = Person & {
 
 export type Contact = Person & { connectionId: number };
 
+export type Message = {
+  id: number;
+  senderId: number;
+  receiverId: number;
+  text: string;
+  createdAt: string;
+};
+
+export type Conversation = Contact & { lastMessage: Message | null };
+
 export type Job = {
   id: number;
   company: string;

@@ -5,7 +5,12 @@ const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api";
 export const tokenKey = "skilllink-token";
 
 // Ҳамаи дархостҳо аз ҳамин ҷо ба Express мераванд.
-export async function api<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+export async function api<T>(
+  path: string,
+  method = "GET",
+  body?: unknown,
+  signal?: AbortSignal,
+): Promise<T> {
   const token = localStorage.getItem(tokenKey);
   const headers: Record<string, string> = {};
   if (token) headers.Authorization = "Bearer " + token;
@@ -13,6 +18,7 @@ export async function api<T>(path: string, method = "GET", body?: unknown): Prom
 
   const response = await fetch(baseUrl + path, {
     method,
+    signal,
     headers,
     body: JSON.stringify(body),
     cache: "no-store",

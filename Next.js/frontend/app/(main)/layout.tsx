@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, BriefcaseBusiness, LogOut, Search, UserRound, Users } from "lucide-react";
+import { ArrowRight, BriefcaseBusiness, LogOut, MessageCircle, Search, UserRound, Users } from "lucide-react";
 import { api, tokenKey, useMe } from "@/lib/api";
 import type { Contact } from "@/lib/types";
 import { Avatar, Brand, Loading, Problem } from "@/components/Common";
@@ -22,6 +22,7 @@ function Dashboard({ children }: { children: React.ReactNode }) {
     queryKey: ["requests"],
     queryFn: () => api<Contact[]>("/connections/requests"),
     enabled: !!me.data,
+    refetchInterval: 4000,
   });
 
   useEffect(() => {
@@ -34,6 +35,7 @@ function Dashboard({ children }: { children: React.ReactNode }) {
   const links = [
     { href: profile, name: t.myProfile, icon: UserRound },
     { href: "/network", name: t.network, icon: Users },
+    { href: "/messages", name: t.messages, icon: MessageCircle },
     { href: "/jobs", name: t.jobs, icon: BriefcaseBusiness },
   ];
 

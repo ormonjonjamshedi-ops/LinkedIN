@@ -26,6 +26,8 @@ export default function ProfilePage() {
     queryKey: ["profile", id],
     queryFn: () => api<Profile>("/users/" + id),
     enabled: !!me.data,
+    staleTime: 0,
+    refetchInterval: 4000,
   });
 
   if (profile.isPending) return <Loading />;
@@ -62,7 +64,7 @@ export default function ProfilePage() {
                 </span>
               )}
               {mine ? (
-                <Link href="/network">
+                <Link href="/network" aria-live="polite">
                   <Users size={16} /> {t.connections} · {person.connectionsCount}
                 </Link>
               ) : (

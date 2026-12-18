@@ -2,7 +2,7 @@
 
 import { useLanguage } from "@/i18n/Language";
 import Link from "next/link";
-import { ArrowUpRight, Check, UserPlus, X } from "lucide-react";
+import { ArrowUpRight, Check, MessageCircle, UserPlus, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { api, useMe, useSave } from "@/lib/api";
 import type { Person, Profile } from "@/lib/types";
@@ -89,6 +89,20 @@ export function RemoveContact({ id, pending = false }: { id: number; pending?: b
   );
 }
 
+export function MessageLink({ person }: { person: Person }) {
+  const { t } = useLanguage();
+  // Ба чат ID-и шахсро мефиристем. ID-и робита танҳо барои тағйири тамос аст.
+  return (
+    <Link
+      className="btn primary"
+      href={"/messages?userId=" + person.id}
+      aria-label={t.message + " · " + person.firstName + " " + person.lastName}
+    >
+      <MessageCircle size={17} /> {t.message}
+    </Link>
+  );
+}
+
 export function ConnectionActions({ profile }: { profile: Profile }) {
   const { t } = useLanguage();
   const link = profile.connection;
@@ -99,11 +113,7 @@ export function ConnectionActions({ profile }: { profile: Profile }) {
         <span className="status">
           <Check size={16} /> {t.connected}
         </span>
-        {process.env.NEXT_PUBLIC_CHAT_ENABLED === "true" && (
-          <Link className="btn primary" href={"/messages?userId=" + profile.id}>
-            {t.message}
-          </Link>
-        )}
+        <MessageLink person={profile} />
         <RemoveContact id={link.id} />
       </div>
     );

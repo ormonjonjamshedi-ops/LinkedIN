@@ -54,11 +54,18 @@ npm --prefix Next.js/frontend run dev
 | Сабти ном ва воридшавӣ | [auth.js](Node.js/src/controllers/auth.js) | `/register`, `/login` |
 | Профил, таҳсил, таҷриба, ҷустуҷӯ | [users.js](Node.js/src/routes/users.js) | `/profile/1`, `/search?q=designer` |
 | Фиристодан, қабул ва рад кардани дархостҳо | [connections.js](Node.js/src/routes/connections.js) | `/network` |
+| Хондан ва фиристодани паёмҳо | [messages.js](Node.js/src/routes/messages.js) | `/messages`, `/messages?userId=2` |
 | Ҷойҳои корӣ, мактуб ва пайванди CV | [jobs.js](Node.js/src/routes/jobs.js) | `/jobs`, `/jobs/1` |
 
 Ҳангоми оғози аввал сервер аз `Node.js/seed` ба `Node.js/data` нусхаи корӣ мегирад. Тағйирот дар компютери шумо мемонанд. Дархости корӣ танҳо дар файли `applications.json` сабт мешавад.
 
-Чат қисми Dev 2 аст. Баъди пайваст шудани саҳифаи `/messages` дар `Next.js/frontend/.env.local` қимати `NEXT_PUBLIC_CHAT_ENABLED=true` гузоред ва Next.js-ро аз нав оғоз кунед. Тугмаи «Написать» дар профили тамосҳои тасдиқшуда пайдо мешавад.
+### Чӣ тавр чатро санҷем
+
+1. Бо ҳисоби якум ба «Шабакаи ман» дароед. Дар рӯйхати тамосҳо ё профили шахси дуюм «Навиштан»-ро пахш кунед.
+2. Паёмро нависед ва тугмаи фиристодан ё `Enter`-ро пахш кунед. Барои сатри нав `Shift + Enter`-ро истифода баред.
+3. Бо ҳисоби дуюм дар равзанаи хусусӣ «Паёмҳо»-ро кушоед ва ҷавоб диҳед. [Chat.tsx](Next.js/frontend/components/Chat.tsx) бо TanStack Query ҳар 4 сония паёмҳои навро месанҷад.
+
+Сервер пеш аз хондан ва фиристодани паём робитаи ду шахсро месанҷад. Агар яке аз онҳо тамосро хориҷ кунад, дастрасӣ ба суҳбат баста мешавад. Таърихи паёмҳо дар `Node.js/data/messages.json` мемонад.
 
 ### Санҷиш
 

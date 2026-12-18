@@ -516,25 +516,28 @@ dialog p {
     padding: 9px;
   }
   .sidebar nav {
-    display: flex;
     grid-column: 1 / -1;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 4px;
-    justify-content: space-around;
   }
   .sidebar nav a {
-    flex: 1;
-    padding: 10px 3px;
-    gap: 5px;
-    justify-content: center;
-    font-size: 13px;
+    position: relative;
+    flex-direction: column;
+    padding: 7px 1px;
+    gap: 4px;
+    font-size: 12px;
     text-align: center;
     line-height: 1.25;
   }
   .sidebar nav a svg {
-    width: 16px;
+    width: 18px;
+    height: 18px;
   }
   .sidebar nav a b {
-    margin-left: 0;
+    position: absolute;
+    top: 4px;
+    left: calc(50% + 9px);
+    font-size: 11px;
     padding: 0 4px;
   }
   .topbar {
@@ -605,11 +608,6 @@ dialog p {
     align-items: flex-start;
   }
 }
-@media (max-width: 420px) {
-  :lang(tg) .sidebar nav a svg {
-    display: none;
-  }
-}
 @media (max-width: 374px) {
   .sidebar .language-select svg:first-child {
     display: none;
@@ -623,8 +621,8 @@ dialog p {
   .pair {
     grid-template-columns: 1fr;
   }
-  .sidebar nav a svg {
-    display: none;
+  .sidebar nav a {
+    font-size: 11px;
   }
   .profile-actions .btn {
     font-size: 13px;
