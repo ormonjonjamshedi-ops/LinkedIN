@@ -1,5 +1,6 @@
 const { readData, writeData, nextId } = require("../utils/db");
 const { text, validUrl, userCard } = require("../utils/fields");
+const { saveImages, removeImage } = require("../utils/images");
 const createNotification = require("../utils/createNotification");
 
 function postCard(post, userId, users, comments) {
@@ -65,11 +66,16 @@ function checkAuthor(req, res, next) {
 
 function save(req, res) {
   const content = text(req.body?.text);
-  const imageUrl = req.body?.imageUrl === undefined ? req.post?.imageUrl || "" : req.body.imageUrl;
+  const oldImage = req.post?.imageUrl || "";
+  const imageUrl = req.body?.imageUrl === undefined ? oldImage : req.body.imageUrl;
   if (!content || content.length > 3000) {
     return res.status(400).json({ message: "Введите текст от 1 до 3000 символов" });
   }
-  if (typeof imageUrl !== "string" || imageUrl.length > 2048 || (imageUrl && imageUrl !== "/cover.svg" && !validUrl(imageUrl))) {
+  if (
+    typeof imageUrl !== "string" ||
+    imageUrl.length > 2048 ||
+    (imageUrl && imageUrl !== oldImage && imageUrl !== "/cover.svg" && !validUrl(imageUrl))
+  ) {
     return res.status(400).json({ message: "Укажите ссылку на изображение через http или https" });
   }
 
@@ -78,15 +84,18 @@ function save(req, res) {
   const post = req.post || { id: nextId(posts), authorId: req.userId, likes: [], createdAt: now };
   post.text = content;
   post.imageUrl = imageUrl.trim();
+  saveImages(post, req.images);
   post.updatedAt = now;
   if (!req.post) posts.push(post);
   writeData("posts", posts);
+  if (oldImage !== post.imageUrl) removeImage(oldImage);
   res.status(req.post ? 200 : 201).json(postCard(post, req.userId, [req.user], readData("comments")));
 }
 
 function deletePost(req, res) {
   const id = req.post.id;
   writeData("posts", req.posts.filter((post) => post.id !== id));
+  removeImage(req.post.imageUrl);
   writeData("comments", readData("comments").filter((row) => row.postId !== id));
   writeData("notifications", readData("notifications").filter((row) => row.postId !== id));
   res.status(204).end();

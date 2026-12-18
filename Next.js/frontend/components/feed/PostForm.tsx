@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { ImagePlus, Send, X } from "lucide-react";
+import { Send } from "lucide-react";
 import { useLanguage } from "@/i18n/Language";
 import { usePostAction } from "@/lib/usePostAction";
 import type { Person, Post } from "@/lib/types";
 import { Avatar, Problem } from "../Common";
 import { Button } from "../ui/button";
-import { Input } from "../ui/input";
+import ImagePicker from "../ImagePicker";
 import { Textarea } from "../ui/textarea";
 
 type Props = { user: Person; post?: Post; onDone: () => void };
@@ -13,23 +13,21 @@ type Props = { user: Person; post?: Post; onDone: () => void };
 export default function PostForm({ user, post, onDone }: Props) {
   const { t } = useLanguage();
   const [text, setText] = useState(post?.text || "");
-  const [imageUrl, setImageUrl] = useState(post?.imageUrl || "");
-  const [showPhoto, setShowPhoto] = useState(!!post?.imageUrl);
+  const [pickerKey, setPickerKey] = useState(0);
   const save = usePostAction(() => {
     setText("");
-    setImageUrl("");
-    setShowPhoto(false);
+    setPickerKey((key) => key + 1);
     onDone();
   });
 
-  function submit(event: React.FormEvent) {
+  function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!text.trim() || save.isPending) return;
     save.mutate({
       path: post ? "/posts/" + post.id : "/posts",
       method: post ? "PUT" : "POST",
       success: post ? t.changesSaved : t.postPublished,
-      body: { text: text.trim(), imageUrl: imageUrl.trim() },
+      body: new FormData(event.currentTarget),
     });
   }
 
@@ -38,6 +36,7 @@ export default function PostForm({ user, post, onDone }: Props) {
       <div className="post-line">
         <Avatar user={user} />
         <Textarea
+          name="text"
           rows={2}
           maxLength={3000}
           required
@@ -48,35 +47,20 @@ export default function PostForm({ user, post, onDone }: Props) {
           onChange={(event) => setText(event.target.value)}
         />
       </div>
-      {showPhoto && (
-        <div className="post-line">
-          <Input
-            type={imageUrl === "/cover.svg" ? "text" : "url"}
-            maxLength={2048}
-            placeholder="https://example.org/photo.jpg"
-            aria-label={t.imageLink}
-            value={imageUrl}
-            readOnly={save.isPending}
-            onChange={(event) => setImageUrl(event.target.value)}
-          />
-          <Button
-            type="button"
-            variant="ghost" size="icon"
-            disabled={save.isPending}
-            aria-label={t.delete + " · " + t.photo}
-            onClick={() => { setImageUrl(""); setShowPhoto(false); }}
-          >
-            <X />
-          </Button>
-        </div>
-      )}
       {save.error && <Problem error={save.error} />}
       <div className="actions">
-        <Button type="button" variant="ghost" className="text-primary" aria-expanded={showPhoto} disabled={save.isPending}
-          onClick={() => { setShowPhoto(!showPhoto); setImageUrl(""); }}>
-          <ImagePlus size={18} /> {t.photo}
-        </Button>
-        {post && <Button type="button" variant="outline" disabled={save.isPending} onClick={onDone}>{t.cancel}</Button>}
+        <ImagePicker
+          key={pickerKey}
+          name="imageUrl"
+          label={t.photo}
+          value={post?.imageUrl}
+          disabled={save.isPending}
+        />
+        {post && (
+          <Button type="button" variant="outline" disabled={save.isPending} onClick={onDone}>
+            {t.cancel}
+          </Button>
+        )}
         <Button type="submit" disabled={!text.trim() || save.isPending}>
           {save.isPending ? t.saving : post ? t.save : t.publish} <Send size={16} />
         </Button>

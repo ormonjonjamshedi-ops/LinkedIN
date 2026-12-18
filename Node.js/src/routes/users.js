@@ -1,5 +1,6 @@
 const router = require("express").Router();
 const { readData, writeData, nextId } = require("../utils/db");
+const { imageForm, saveImages, removeImage } = require("../utils/images");
 const { text, validUrl, userCard } = require("../utils/fields");
 
 router.get("/search", (req, res) => {
@@ -112,6 +113,8 @@ router.delete("/:id/follow", otherProfile, follow);
 router.put("/:id/endorse", otherProfile, endorse);
 router.delete("/:id/endorse", otherProfile, endorse);
 
+router.put("/me", imageForm("avatarUrl", "coverUrl"));
+
 // ID-ро аз токен мегирем. Корбар фақат профили худашро иваз мекунад.
 router.use("/me", (req, res, next) => {
   req.users = readData("users");
@@ -121,6 +124,7 @@ router.use("/me", (req, res, next) => {
 
 router.put("/me", (req, res) => {
   const user = req.profile;
+  const { avatarUrl, coverUrl } = user;
   const fields = ["firstName", "lastName", "headline", "location", "about", "avatarUrl", "coverUrl"];
   for (const key of fields) {
     if (req.body?.[key] === undefined) continue;
@@ -130,10 +134,16 @@ router.put("/me", (req, res) => {
   if (!user.firstName || !user.lastName || !user.headline) {
     return res.status(400).json({ message: "Укажите имя, фамилию и специализацию" });
   }
-  if ((user.avatarUrl && !validUrl(user.avatarUrl)) || (user.coverUrl && !validUrl(user.coverUrl))) {
+  if (
+    (user.avatarUrl && user.avatarUrl !== avatarUrl && !validUrl(user.avatarUrl)) ||
+    (user.coverUrl && user.coverUrl !== coverUrl && !validUrl(user.coverUrl))
+  ) {
     return res.status(400).json({ message: "Нужна ссылка http или https" });
   }
+  saveImages(user, req.images);
   writeData("users", req.users);
+  if (avatarUrl !== user.avatarUrl) removeImage(avatarUrl);
+  if (coverUrl !== user.coverUrl) removeImage(coverUrl);
   const { passwordHash, ...profile } = user;
   res.json(profile);
 });

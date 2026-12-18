@@ -20,8 +20,11 @@ async function request(token, method, route, status, data) {
   const url = "http://127.0.0.1:" + server.address().port + "/api" + route;
   const result = await fetch(url, {
     method,
-    headers: { "Content-Type": "application/json", ...(token && { Authorization: "Bearer " + token }) },
-    body: JSON.stringify(data),
+    headers: {
+      ...(!(data instanceof FormData) && { "Content-Type": "application/json" }),
+      ...(token && { Authorization: "Bearer " + token }),
+    },
+    body: data instanceof FormData ? data : JSON.stringify(data),
   });
   assert.equal(result.status, status, method + " " + route);
   if (status === 204) return;
@@ -357,4 +360,89 @@ test("Endorse only real skills of others and clear endorsements when the skill i
   await request(second, "DELETE", "/users/me/skills", 200, data);
   await request(second, "POST", "/users/me/skills", 201, data);
   assert.equal((await skill(third)).count, 0);
+});
+
+// Акси хурди намунавӣ барои санҷиши FormData.
+const png = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/aZ0AAAAASUVORK5CYII=",
+  "base64",
+);
+function photo() {
+  return new File([png], "photo.png", { type: "image/png" });
+}
+
+async function getImage(url) {
+  return fetch("http://127.0.0.1:" + server.address().port + "/api" + url);
+}
+
+test("Profile photos persist across text edits and are removed only when requested", async () => {
+  const form = new FormData();
+  form.set("avatarUrl", photo());
+  form.set("coverUrl", photo());
+  await request("", "PUT", "/users/me", 401, form);
+  const result = await request(first, "PUT", "/users/me", 200, form);
+  assert.notEqual(result.coverUrl, result.avatarUrl);
+  prepareData();
+  const image = await getImage(result.avatarUrl);
+  assert.equal(image.status, 200);
+  assert.equal(image.headers.get("content-type"), "image/png");
+  assert.deepEqual(Buffer.from(await image.arrayBuffer()), png);
+  const edit = new FormData();
+  edit.set("about", "Салом!");
+  edit.set("avatarUrl", new File([], ""));
+  await request(first, "PUT", "/users/me", 200, edit);
+  const profile = await request(second, "GET", "/users/1", 200);
+  assert.equal(profile.about, "Салом!");
+  assert.equal(profile.avatarUrl, result.avatarUrl);
+  assert.equal(profile.coverUrl, result.coverUrl);
+  edit.set("remove_avatarUrl", "1");
+  edit.set("coverUrl", photo());
+  const changed = await request(first, "PUT", "/users/me", 200, edit);
+  assert.equal(changed.avatarUrl, "");
+  assert.notEqual(changed.coverUrl, result.coverUrl);
+  assert.equal((await getImage(changed.coverUrl)).status, 200);
+  assert.notEqual((await getImage(result.avatarUrl)).status, 200);
+  assert.notEqual((await getImage(result.coverUrl)).status, 200);
+});
+
+test("Post images can be uploaded, replaced and removed by the post author", async () => {
+  const form = new FormData();
+  form.set("text", "With a photo");
+  form.set("imageUrl", photo());
+  const post = await request(first, "POST", "/posts", 201, form);
+  const route = "/posts/" + post.id;
+  assert.equal((await getImage(post.imageUrl)).status, 200);
+  await request(second, "PUT", route, 403, form);
+  form.set("text", "Edited");
+  form.set("imageUrl", new File([], ""));
+  assert.equal((await request(first, "PUT", route, 200, form)).imageUrl, post.imageUrl);
+  form.set("imageUrl", photo());
+  const updated = await request(first, "PUT", route, 200, form);
+  assert.notEqual(updated.imageUrl, post.imageUrl);
+  assert.notEqual((await getImage(post.imageUrl)).status, 200);
+  form.delete("imageUrl");
+  form.set("remove_imageUrl", "1");
+  assert.equal((await request(first, "PUT", route, 200, form)).imageUrl, "");
+  assert.notEqual((await getImage(updated.imageUrl)).status, 200);
+  form.delete("remove_imageUrl");
+  form.set("imageUrl", photo());
+  const last = await request(first, "PUT", route, 200, form);
+  await request(first, "DELETE", route, 204);
+  assert.notEqual((await getImage(last.imageUrl)).status, 200);
+});
+
+test("Reject invalid and oversized photos before writing files", async () => {
+  const directory = path.join(folder, "uploads");
+  const files = () => fs.existsSync(directory) ? fs.readdirSync(directory) : [];
+  const before = files();
+  const form = new FormData();
+  form.set("avatarUrl", photo());
+  form.set("coverUrl", new File(["not a photo"], "bad.png", { type: "image/png" }));
+  await request(first, "PUT", "/users/me", 400, form);
+  form.set("coverUrl", new File([Buffer.alloc(5 * 1024 * 1024 + 1)], "large.jpg", { type: "image/jpeg" }));
+  await request(first, "PUT", "/users/me", 413, form);
+  const emptyPost = new FormData();
+  emptyPost.set("imageUrl", photo());
+  await request(first, "POST", "/posts", 400, emptyPost);
+  assert.deepEqual(files(), before);
 });

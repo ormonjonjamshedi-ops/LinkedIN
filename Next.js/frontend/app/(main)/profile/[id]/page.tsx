@@ -17,7 +17,7 @@ import {
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { api, useMe, useSave } from "@/lib/api";
+import { api, imageSrc, useMe, useSave } from "@/lib/api";
 import type { Profile } from "@/lib/types";
 import { Avatar, Loading, Problem } from "@/components/Common";
 import { ConnectionActions, Suggestions } from "@/components/People";
@@ -59,7 +59,8 @@ export default function ProfilePage() {
             style={
               person.coverUrl
                 ? {
-                    backgroundImage: "url(" + JSON.stringify(person.coverUrl) + "), url(/ascent.webp)",
+                    backgroundImage:
+                      "url(" + JSON.stringify(imageSrc(person.coverUrl)) + "), url(/ascent.webp)",
                     backgroundPosition: "center, center 53%",
                   }
                 : undefined

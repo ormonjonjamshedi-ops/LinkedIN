@@ -1,13 +1,15 @@
 const express = require("express");
 const router = express.Router();
+const { imageForm } = require("../utils/images");
+const photo = imageForm("imageUrl");
 const {
   getPosts, createPost, findPost, checkAuthor, updatePost,
   deletePost, bookmark, repost, toggleLike, getComments, addComment,
 } = require("../controllers/posts");
 
 router.get("/", getPosts);
-router.post("/", createPost);
-router.put("/:id", findPost, checkAuthor, updatePost);
+router.post("/", photo, createPost);
+router.put("/:id", photo, findPost, checkAuthor, updatePost);
 router.delete("/:id", findPost, checkAuthor, deletePost);
 router.put("/:id/bookmark", findPost, bookmark);
 router.delete("/:id/bookmark", findPost, bookmark);

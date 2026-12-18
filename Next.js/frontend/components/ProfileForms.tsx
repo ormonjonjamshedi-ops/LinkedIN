@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Pencil, Plus, Trash2, X } from "lucide-react";
+import ImagePicker from "./ImagePicker";
 import { useSave } from "@/lib/api";
 import type { Education, Experience, Profile } from "@/lib/types";
 import { Problem, RemoveButton } from "./Common";
@@ -63,11 +64,14 @@ function EditDialog({ title, path, edit, children }: FormProps) {
           className="form"
           onSubmit={(event) => {
             event.preventDefault();
-            const body = Object.fromEntries(new FormData(event.currentTarget));
+            const form = new FormData(event.currentTarget);
+            const body = profile ? form : Object.fromEntries(form);
             save.mutate({ path, body, method: edit ? "PUT" : "POST" });
           }}
         >
-          {children}
+          <fieldset className="contents" disabled={save.isPending}>
+            {children}
+          </fieldset>
           {save.error && <Problem error={save.error} />}
           <Button size="lg" disabled={save.isPending}>
             {save.isPending ? t.saving : t.save}
@@ -104,14 +108,9 @@ export function ProfileForm({ profile }: { profile: Profile }) {
         {t.about}
         <Textarea name="about" rows={3} defaultValue={profile.about} />
       </label>
-      <label>
-        {t.avatarUrl}
-        <Input type="url" name="avatarUrl" placeholder="https://…" defaultValue={profile.avatarUrl} />
-      </label>
-      <label>
-        {t.coverUrl}
-        <Input type="url" name="coverUrl" placeholder="https://…" defaultValue={profile.coverUrl} />
-      </label>
+      <ImagePicker name="avatarUrl" label={t.avatarPhoto} value={profile.avatarUrl} />
+      <ImagePicker name="coverUrl" label={t.coverPhoto} value={profile.coverUrl} />
+      <p className="text-xs text-muted-foreground">{t.imageHint}</p>
     </EditDialog>
   );
 }

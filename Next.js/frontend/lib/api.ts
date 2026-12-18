@@ -6,6 +6,11 @@ import type { Person } from "./types";
 const baseUrl = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api").replace(/\/+$/, "");
 export const tokenKey = "skilllink-token";
 
+// Аксҳои навро сервер медиҳад. Аксҳои пешина бо ҳамон суроға мемонанд.
+export function imageSrc(value: string) {
+  return value.startsWith("/uploads/") ? baseUrl + value : value;
+}
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -25,13 +30,15 @@ export async function api<T>(
   const token = localStorage.getItem(tokenKey);
   const headers: Record<string, string> = {};
   if (token) headers.Authorization = "Bearer " + token;
-  if (body) headers["Content-Type"] = "application/json";
+  // Барои FormData браузер сарлавҳаи multipart-ро худаш месозад.
+  const isForm = body instanceof FormData;
+  if (body && !isForm) headers["Content-Type"] = "application/json";
 
   const response = await fetch(baseUrl + path, {
     method,
     signal,
     headers,
-    body: JSON.stringify(body),
+    body: isForm ? body : JSON.stringify(body),
     cache: "no-store",
   }).catch(() => {
     throw new Error("Нет связи с сервером. Проверьте запуск API.");

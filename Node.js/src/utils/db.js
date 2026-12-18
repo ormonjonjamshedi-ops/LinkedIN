@@ -42,4 +42,4 @@ function writeData(name, rows) {
   fs.renameSync(file + ".tmp", file);
 }
 
-module.exports = { prepareData, readData, writeData, nextId };
+module.exports = { folder, prepareData, readData, writeData, nextId };

@@ -2,6 +2,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Bookmark, Repeat2, Heart, MessageCircle, Pencil, Trash2 } from "lucide-react";
 import { useLanguage } from "@/i18n/Language";
+import { imageSrc } from "@/lib/api";
 import { usePostAction } from "@/lib/usePostAction";
 import type { Post } from "@/lib/types";
 import { Problem } from "../Common";
@@ -106,7 +107,7 @@ export default function PostCard({ post, myId, openComments = false }: Props) {
           // eslint-disable-next-line @next/next/no-img-element
           <img
             className="post-image"
-            src={post.imageUrl}
+            src={imageSrc(post.imageUrl)}
             alt={t.photo}
             loading="lazy"
             referrerPolicy="no-referrer"
