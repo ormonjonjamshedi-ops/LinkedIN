@@ -1,0 +1,42 @@
+const fs = require("node:fs");
+const path = require("node:path");
+
+const folder = process.env.DATA_DIR || path.join(__dirname, "../../data");
+const seed = path.join(__dirname, "../../seed");
+
+// Танҳо дар оғози аввал маълумоти намунавиро нусха мегирем.
+function prepareData() {
+  fs.mkdirSync(folder, { recursive: true });
+  for (const name of fs.readdirSync(seed)) {
+    const file = path.join(folder, name);
+    if (name.endsWith(".json") && !fs.existsSync(file)) {
+      fs.copyFileSync(path.join(seed, name), file);
+    }
+  }
+
+  if (!process.env.JWT_SECRET) {
+    const file = path.join(folder, ".secret");
+    if (!fs.existsSync(file)) {
+      const secret = require("node:crypto").randomBytes(32).toString("hex");
+      fs.writeFileSync(file, secret, { mode: 0o600 });
+    }
+    process.env.JWT_SECRET = fs.readFileSync(file, "utf8");
+  }
+}
+
+function nextId(rows) {
+  return Math.max(0, ...rows.map((row) => row.id)) + 1;
+}
+
+// Имя файла задаёт контроллер. Используем только константы из кода.
+function readData(name) {
+  return JSON.parse(fs.readFileSync(path.join(folder, name + ".json"), "utf8"));
+}
+
+function writeData(name, rows) {
+  const file = path.join(folder, name + ".json");
+  fs.writeFileSync(file + ".tmp", JSON.stringify(rows, null, 4));
+  fs.renameSync(file + ".tmp", file);
+}
+
+module.exports = { prepareData, readData, writeData, nextId };

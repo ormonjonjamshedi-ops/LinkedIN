@@ -1,0 +1,58 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import type { Person } from "./types";
+
+const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api";
+export const tokenKey = "skilllink-token";
+
+// Ҳамаи дархостҳо аз ҳамин ҷо ба Express мераванд.
+export async function api<T>(
+  path: string,
+  method = "GET",
+  body?: unknown,
+  signal?: AbortSignal,
+): Promise<T> {
+  const token = localStorage.getItem(tokenKey);
+  const headers: Record<string, string> = {};
+  if (token) headers.Authorization = "Bearer " + token;
+  if (body) headers["Content-Type"] = "application/json";
+
+  const response = await fetch(baseUrl + path, {
+    method,
+    signal,
+    headers,
+    body: JSON.stringify(body),
+    cache: "no-store",
+  }).catch(() => {
+    throw new Error("Нет связи с сервером. Проверьте запуск API.");
+  });
+
+  if (response.status === 204) return undefined as T;
+  if (response.status === 401 && path !== "/auth/login" && token === localStorage.getItem(tokenKey)) {
+    localStorage.removeItem(tokenKey);
+    window.location.replace("/login");
+  }
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || "Ошибка запроса");
+  return data;
+}
+
+export function useMe() {
+  return useQuery({
+    queryKey: ["me"],
+    queryFn: () => (localStorage.getItem(tokenKey) ? api<Person>("/auth/me") : null),
+  });
+}
+
+type Change = { path: string; method: "POST" | "PUT" | "DELETE"; body?: unknown };
+
+// Пас аз сабт TanStack Query маълумоти саҳифаҳои фаъолро аз нав мегирад.
+export function useSave(onSaved?: () => void) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ path, method, body }: Change) => api(path, method, body),
+    onSuccess: async () => {
+      await client.invalidateQueries();
+      onSaved?.();
+    },
+  });
+}
