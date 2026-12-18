@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 590" fill="none">
+  <defs>
+    <radialGradient id="glow">
+      <stop stop-color="#f8be71" stop-opacity=".55"/><stop offset="1" stop-color="#b19473" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="edge" x2="1" y2=".7">
+      <stop stop-color="#7595ff"/><stop offset=".46" stop-color="#2349c3"/><stop offset="1" stop-color="#0a1648"/>
+    </linearGradient>
+    <linearGradient id="stone" x2=".2" y2="1">
+      <stop stop-color="#142e7e"/><stop offset=".58" stop-color="#2859e2"/><stop offset="1" stop-color="#98b9ff"/>
+    </linearGradient>
+    <linearGradient id="sun" x2=".15" y2="1">
+      <stop stop-color="#fff"/><stop offset=".5" stop-color="#ffecd0"/><stop offset="1" stop-color="#d99053"/>
+    </linearGradient>
+    <linearGradient id="top">
+      <stop stop-color="#859cff"/><stop offset=".72" stop-color="#fff2ce"/><stop offset="1" stop-color="#ebbf79"/>
+    </linearGradient>
+    <linearGradient id="side" x2="1" y2=".3">
+      <stop stop-color="#315ae4"/><stop offset=".6" stop-color="#10256b"/><stop offset="1" stop-color="#071034"/>
+    </linearGradient>
+    <linearGradient id="front" x2=".08" y2="1">
+      <stop stop-color="#0b1f6d"/><stop offset="1" stop-color="#4976f7"/>
+    </linearGradient>
+    <g id="step">
+      <path d="M0 0h248l48-22H48Z" fill="url(#top)"/>
+      <path d="M0 0h248v43H0Z" fill="url(#front)"/>
+      <path d="m248 0 48-22v480l-48 20Z" fill="url(#side)"/>
+      <path d="M0 0h248l48-22" stroke="#fff2d4" stroke-width="1.4"/>
+    </g>
+    <linearGradient id="fade">
+      <stop stop-color="black"/><stop offset=".23" stop-color="white"/>
+    </linearGradient>
+    <mask id="soft-edge"><path fill="url(#fade)" d="M0 0h760v590H0z"/></mask>
+    <path id="star" d="M0-11Q1 0 10 0Q0 1 0 11Q-1 0-10 0Q0-1 0-11" fill="#f6d18f"/>
+  </defs>
+  <g mask="url(#soft-edge)">
+  <circle cx="535" cy="282" r="290" fill="url(#glow)"/>
+  <g stroke="#deb577" opacity=".52">
+    <circle cx="532" cy="247" r="197"/><circle cx="532" cy="247" r="175" opacity=".6"/>
+    <path d="M-50 414C226 488 372 12 820 210M-30 424C240 495 392 26 820 218" opacity=".5"/>
+  </g>
+  <use href="#star" x="355" y="161"/><use href="#star" x="661" y="98"/>
+  <use href="#star" x="164" y="367"/><circle cx="268" cy="239" r="3" fill="#ffda9b"/>
+  <path d="M425 321V211a112 112 0 0 1 224 0v110Z" fill="url(#edge)"/>
+  <path d="M403 321V224a112 112 0 0 1 224 0v97Z" fill="url(#stone)" stroke="#d5dfff"/>
+  <path d="M442 321V222a73 73 0 0 1 146 0v99Z" fill="#0f2164"/>
+  <path d="M457 321V227a68 68 0 0 1 131-27v121Z" fill="url(#sun)"/>
+  <path d="M0 478Q315 420 461 337L760 239V610H0Z" fill="url(#side)"/>
+  <use href="#step" x="354" y="321"/><use href="#step" x="306" y="384"/>
+  <use href="#step" x="258" y="447"/><use href="#step" x="210" y="510"/>
+  <use href="#step" x="162" y="573"/><use href="#step" x="114" y="636"/>
+  <path d="M0 577Q211 448 765 568V600H0Z" fill="#101432" opacity=".27"/>
+  <path d="M-30 588Q246 425 789 582M-25 602Q260 425 785 589" stroke="#ffdf9f" opacity=".75"/>
+  </g>
+</svg>

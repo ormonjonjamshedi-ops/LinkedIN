@@ -1,0 +1,54 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { api, useMe } from "@/lib/api";
+import type { Contact } from "@/lib/types";
+import { Loading, Problem } from "@/components/Common";
+import { Answer, PersonLink, RemoveContact, Suggestions } from "@/components/People";
+
+export default function Network() {
+  const me = useMe();
+  const requests = useQuery({
+    queryKey: ["requests"],
+    queryFn: () => api<Contact[]>("/connections/requests"),
+    enabled: !!me.data,
+  });
+  const contacts = useQuery({
+    queryKey: ["contacts"],
+    queryFn: () => api<Contact[]>("/connections"),
+    enabled: !!me.data,
+  });
+
+  return (
+    <main className="columns">
+      <div className="stack">
+        <h1>Моя сеть</h1>
+        <section className="card">
+          <h2>Входящие заявки</h2>
+          {requests.isPending && <Loading />}
+          {requests.error && <Problem error={requests.error} retry={requests.refetch} />}
+          {!requests.data?.length && requests.isSuccess && <p>Новых заявок нет.</p>}
+          {requests.data?.map((person) => (
+            <div className="row" key={person.id}>
+              <PersonLink person={person} />
+              <Answer id={person.connectionId} />
+            </div>
+          ))}
+        </section>
+        <section className="card">
+          <h2>Мои контакты {contacts.data && <span className="count">{contacts.data.length}</span>}</h2>
+          {contacts.isPending && <Loading />}
+          {contacts.error && <Problem error={contacts.error} retry={contacts.refetch} />}
+          {contacts.data?.length === 0 && <p>Добавьте первого знакомого.</p>}
+          {contacts.data?.map((person) => (
+            <div className="row" key={person.id}>
+              <PersonLink person={person} />
+              <RemoveContact id={person.connectionId} />
+            </div>
+          ))}
+        </section>
+      </div>
+      <Suggestions compact />
+    </main>
+  );
+}
