@@ -1,19 +1,11 @@
 const router = require("express").Router();
 const { readData, writeData, nextId } = require("../utils/db");
 const { userCard } = require("../utils/fields");
+const { contactsFor } = require("../utils/contacts");
 const notify = require("../utils/createNotification");
 
 router.get("/", (req, res) => {
-  const users = readData("users");
-  const contacts = [];
-  for (const link of readData("connections")) {
-    if (link.status !== "accepted") continue;
-    if (link.senderId !== req.userId && link.receiverId !== req.userId) continue;
-    const otherId = link.senderId === req.userId ? link.receiverId : link.senderId;
-    const other = users.find((user) => user.id === otherId);
-    if (other) contacts.push({ ...userCard(other), connectionId: link.id });
-  }
-  res.json(contacts);
+  res.json(contactsFor(req.userId));
 });
 
 router.get("/requests", (req, res) => {

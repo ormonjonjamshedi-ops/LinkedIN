@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api, useMe } from "@/lib/api";
 import type { Contact } from "@/lib/types";
 import { Loading, Problem } from "@/components/Common";
-import { Answer, PersonLink, RemoveContact, Suggestions } from "@/components/People";
+import { Answer, MessageLink, PersonLink, RemoveContact, Suggestions } from "@/components/People";
 
 export default function Network() {
   const { t } = useLanguage();
@@ -19,6 +19,8 @@ export default function Network() {
     queryKey: ["contacts"],
     queryFn: () => api<Contact[]>("/connections"),
     enabled: !!me.data,
+    staleTime: 0,
+    refetchInterval: 4000,
   });
 
   return (
@@ -38,7 +40,7 @@ export default function Network() {
           ))}
         </section>
         <section className="card">
-          <h2>
+          <h2 aria-live="polite">
             {t.myContacts} {contacts.data && <span className="count">{contacts.data.length}</span>}
           </h2>
           {contacts.isPending && <Loading />}
@@ -47,7 +49,10 @@ export default function Network() {
           {contacts.data?.map((person) => (
             <div className="row" key={person.id}>
               <PersonLink person={person} />
-              <RemoveContact id={person.connectionId} />
+              <div className="actions">
+                <MessageLink person={person} />
+                <RemoveContact id={person.connectionId} />
+              </div>
             </div>
           ))}
         </section>

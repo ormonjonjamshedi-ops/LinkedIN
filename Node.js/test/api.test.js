@@ -109,6 +109,69 @@ test("Only participants can change a connection and only the recipient can accep
   await request(first, "DELETE", "/connections/" + link.id, 204);
 });
 
+test("Profile counts and contact lists include only confirmed contacts on both sides", async () => {
+  const fourth = await login(4);
+  async function checkContacts(token, id, expectedIds) {
+    const profile = await request(token, "GET", "/users/" + id, 200);
+    const contacts = await request(token, "GET", "/connections", 200);
+    assert.equal(profile.connectionsCount, expectedIds.length);
+    assert.deepEqual(contacts.map((person) => person.id), expectedIds);
+  }
+
+  const link = await request(first, "POST", "/connections/4", 201);
+  await checkContacts(first, 1, [2]);
+  await checkContacts(fourth, 4, []);
+  assert.equal((await request(first, "GET", "/users/4", 200)).connection.status, "pending");
+
+  await request(fourth, "PUT", "/connections/" + link.id + "/accept", 200);
+  await checkContacts(first, 1, [2, 4]);
+  await checkContacts(fourth, 4, [1]);
+  const other = await request(first, "GET", "/users/4", 200);
+  assert.equal(other.connection.status, "accepted");
+  assert.equal(other.connection.id, link.id);
+  assert.notEqual(other.id, link.id);
+
+  await request(fourth, "DELETE", "/connections/" + link.id, 204);
+  await checkContacts(first, 1, [2]);
+  await checkContacts(fourth, 4, []);
+  assert.equal((await request(first, "GET", "/users/4", 200)).connection, null);
+});
+
+test("Chat checks both directions, ignores a forged sender and isolates each conversation", async () => {
+  const send = { text: "  Салом!  ", senderId: 3, receiverId: 4 };
+  await request("", "GET", "/conversations", 401);
+  await request(first, "POST", "/conversations/1/messages", 403, send);
+  await request(first, "POST", "/conversations/2/messages", 400, { text: " " });
+  await request(first, "POST", "/conversations/2/messages", 400, { text: "x".repeat(2001) });
+  const message = await request(first, "POST", "/conversations/2/messages", 201, send);
+  assert.equal(message.senderId, 1);
+  assert.equal(message.receiverId, 2);
+  assert.equal(message.text, "Салом!");
+  const reply = await request(second, "POST", "/conversations/1/messages", 201, { text: "Hi!" });
+  const history = await request(first, "GET", "/conversations/2/messages", 200);
+  assert.deepEqual(history.slice(-2), [message, reply]);
+  assert.deepEqual(await request(second, "GET", "/conversations/1/messages", 200), history);
+  const list = await request(first, "GET", "/conversations", 200);
+  assert.equal(list[0].id, 2);
+  assert.deepEqual(list[0].lastMessage, reply);
+  assert.equal(list[0].email, undefined);
+
+  const fourth = await login(4);
+  const link = await request(first, "POST", "/connections/4", 201);
+  await request(fourth, "GET", "/conversations/1/messages", 403);
+  await request(first, "POST", "/conversations/4/messages", 403, send);
+  await request(fourth, "PUT", "/connections/" + link.id + "/accept", 200);
+  assert.deepEqual(await request(fourth, "GET", "/conversations/1/messages", 200), []);
+  const direct = await request(first, "POST", "/conversations/4/messages", 201, send);
+  prepareData();
+  assert.deepEqual(await request(fourth, "GET", "/conversations/1/messages", 200), [direct]);
+  assert.deepEqual(await request(second, "GET", "/conversations/1/messages", 200), history);
+  await request(first, "DELETE", "/connections/" + link.id, 204);
+  await request(first, "GET", "/conversations/4/messages", 403);
+  await request(fourth, "POST", "/conversations/1/messages", 403, send);
+  assert.deepEqual(await request(fourth, "GET", "/conversations", 200), []);
+});
+
 test("Applications survive restart and stay private", async () => {
   assert.equal((await request(first, "GET", "/jobs", 200)).length, 8);
   const data = { coverLetter: "Hello", cvUrl: "https://example.org/cv.pdf" };

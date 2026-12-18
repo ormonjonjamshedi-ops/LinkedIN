@@ -1,0 +1,90 @@
+"use client";
+
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowLeft, MessageCircle } from "lucide-react";
+import { Avatar, Loading, Problem } from "@/components/Common";
+import Chat from "@/components/Chat";
+import { useLanguage } from "@/i18n/Language";
+import { api, useMe } from "@/lib/api";
+import type { Conversation } from "@/lib/types";
+import "./messages.css";
+
+export default function MessagesPage() {
+  const { t } = useLanguage();
+  const me = useMe();
+  const selectedId = useSearchParams().get("userId");
+  const conversations = useQuery({
+    queryKey: ["conversations", me.data?.id],
+    queryFn: ({ signal }) => api<Conversation[]>("/conversations", "GET", undefined, signal),
+    enabled: !!me.data,
+    refetchInterval: 4000,
+    staleTime: 0,
+  });
+
+  const user = me.data;
+  if (conversations.isPending || !user) return <Loading />;
+  if (conversations.error && !conversations.data) {
+    return <Problem error={conversations.error} retry={conversations.refetch} />;
+  }
+
+  // Агар робита қатъ шавад, ҳамсуҳбат аз рӯйхат мебарояд ва чат баста мешавад.
+  const selected = conversations.data.find((person) => String(person.id) === selectedId);
+
+  return (
+    <main className={selectedId ? "inbox card conversation-open" : "inbox card"}>
+      <section className="inbox-list">
+        <h1>{t.messages}</h1>
+        {conversations.error && <Problem error={conversations.error} retry={conversations.refetch} />}
+        {conversations.data.length === 0 && (
+          <div className="no-contacts">
+            <p>{t.noContacts}</p>
+            <Link className="text-btn" href="/network">
+              {t.network}
+            </Link>
+          </div>
+        )}
+        {conversations.data.map((person) => {
+          const last = person.lastMessage;
+          return (
+            <Link
+              href={"/messages?userId=" + person.id}
+              key={person.id}
+              className="conversation"
+              aria-current={person.id === selected?.id ? "page" : undefined}
+            >
+              <Avatar user={person} />
+              <div>
+                <b>
+                  {person.firstName} {person.lastName}
+                </b>
+                <p>
+                  {last?.senderId === user.id && t.you + " · "}
+                  {last ? last.text : t.startChat}
+                </p>
+              </div>
+            </Link>
+          );
+        })}
+      </section>
+      {selected ? (
+        <Chat key={selected.id} person={selected} myId={user.id} />
+      ) : (
+        <section className="chat-placeholder">
+          <span className="square">
+            <MessageCircle size={24} />
+          </span>
+          <h2>{selectedId ? t.chatBlocked : t.selectChat}</h2>
+          {selectedId ? (
+            <Link className="text-btn" href="/messages">
+              <ArrowLeft size={16} /> {t.backToChats}
+            </Link>
+          ) : (
+            <p>{conversations.data.length ? t.chatHint : t.noContacts}</p>
+          )}
+        </section>
+      )}
+    </main>
+  );
+}

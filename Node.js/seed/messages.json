@@ -1,0 +1,18 @@
+[
+    {
+        "id": 1,
+        "senderId": 1,
+        "receiverId": 2,
+        "text": "Проверим проект на двух аккаунтах?",
+        "read": true,
+        "createdAt": "2026-12-07T09:00:00.000Z"
+    },
+    {
+        "id": 2,
+        "senderId": 2,
+        "receiverId": 1,
+        "text": "Да, начнём с ленты.",
+        "read": false,
+        "createdAt": "2026-12-08T09:00:00.000Z"
+    }
+]
