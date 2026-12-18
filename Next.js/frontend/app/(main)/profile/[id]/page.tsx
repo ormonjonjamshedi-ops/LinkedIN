@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { BriefcaseBusiness, GraduationCap, MapPin, Users } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { api, useMe } from "@/lib/api";
 import type { Profile } from "@/lib/types";
 import { Avatar, Loading, Problem } from "@/components/Common";
@@ -37,20 +39,25 @@ export default function ProfilePage() {
   const demoText = (value: string) => (person.id <= 5 ? sample(value) : value);
 
   return (
-    <main className="columns">
+    <main className="columns profile-page">
       <div className="stack">
-        <section className="card profile">
+        <Card className="profile">
           <div
             className="cover"
             style={
               person.coverUrl
-                ? { backgroundImage: "url(" + JSON.stringify(person.coverUrl) + ")" }
+                ? {
+                    backgroundImage: "url(" + JSON.stringify(person.coverUrl) + "), url(/ascent.webp)",
+                    backgroundPosition: "center, center 53%",
+                  }
                 : undefined
             }
           />
-          <div className="bio">
+          <div className={mine ? "bio" : "bio visiting"}>
             <div className="profile-actions">
-              <Avatar user={person} size={102} />
+              <div className="profile-photo">
+                <Avatar user={person} size={112} />
+              </div>
               {mine ? <ProfileForm profile={person} /> : <ConnectionActions profile={person} />}
             </div>
             <h1>
@@ -73,10 +80,13 @@ export default function ProfilePage() {
                 </span>
               )}
             </div>
-            <p className="about">{demoText(person.about) || t.emptyAbout}</p>
           </div>
-        </section>
-        <section className="card">
+        </Card>
+        <Card>
+          <section className="profile-about">
+            <h2>{t.about}</h2>
+            <p className={person.about ? "about" : ""}>{demoText(person.about) || t.emptyAbout}</p>
+          </section>
           <div className="section-head">
             <h2>{t.skills}</h2>
             {mine && <SkillForm />}
@@ -84,14 +94,14 @@ export default function ProfilePage() {
           <div className="actions">
             {person.skills.length === 0 && <p>{t.emptySkills}</p>}
             {person.skills.map((skill) => (
-              <span className="skill" key={skill}>
-                {skill}
+              <Badge variant="secondary" className="skill" key={skill}>
+                <span>{skill}</span>
                 {mine && <RemoveEntry name={skill} path="/users/me/skills" />}
-              </span>
+              </Badge>
             ))}
           </div>
-        </section>
-        <section className="card">
+        </Card>
+        <Card>
           <div className="section-head">
             <h2>{t.experience}</h2>
             {mine && <ExperienceForm />}
@@ -99,8 +109,8 @@ export default function ProfilePage() {
           {person.experience.length === 0 && <p>{t.emptyWork}</p>}
           {person.experience.map((job) => (
             <article className="entry" key={job.id}>
-              <span className="square">
-                <BriefcaseBusiness size={21} />
+              <span className="entry-symbol">
+                <BriefcaseBusiness size={22} />
               </span>
               <div>
                 <h3>{demoText(job.position)}</h3>
@@ -119,8 +129,7 @@ export default function ProfilePage() {
               )}
             </article>
           ))}
-        </section>
-        <section className="card">
+          <div className="career-divider" />
           <div className="section-head">
             <h2>{t.education}</h2>
             {mine && <EducationForm />}
@@ -128,7 +137,7 @@ export default function ProfilePage() {
           {person.education.length === 0 && <p>{t.emptyEducation}</p>}
           {person.education.map((item) => (
             <article className="entry" key={item.id}>
-              <span className="square">
+              <span className="entry-symbol">
                 <GraduationCap size={22} />
               </span>
               <div>
@@ -146,7 +155,7 @@ export default function ProfilePage() {
               )}
             </article>
           ))}
-        </section>
+        </Card>
       </div>
       <aside className="stack">
         <Suggestions compact />

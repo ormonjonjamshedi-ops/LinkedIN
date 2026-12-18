@@ -2,7 +2,9 @@
 
 import { useLanguage } from "@/i18n/Language";
 import Link from "next/link";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, MapPin } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import { useQuery } from "@tanstack/react-query";
 import type { Job } from "@/lib/types";
 import { api, useMe } from "@/lib/api";
@@ -19,34 +21,90 @@ export function useJobs() {
   });
 }
 
+// Нишони як ширкат дар ҳамаи ҷойҳои кориаш якхела аст.
 export function CompanyLogo({ job }: { job: Job }) {
-  const { sample } = useLanguage();
+  const marks: Record<string, React.ReactNode> = {
+    Сарв: <path fill="#00916f" d="M22 2 8 21h7L5 34h14v7h6v-7h14L29 21h7Z" />,
+    Наво: (
+      <g stroke="#ee5b34" strokeWidth="5.5" strokeLinecap="round">
+        <path d="M6 18v8M14 11v22M22 6v32M30 13v18M38 19v6" />
+      </g>
+    ),
+    Атлас: (
+      <g fill="#2858ed">
+        <path d="M1 37 18 6h9L10 37Z M16 37l11-20 12 20H29l-2-5-2 5Z" />
+      </g>
+    ),
+    "Skill Studio": (
+      <g fill="#19223a">
+        <path d="M4 4h17v17H4zM23 23h17v17H23z" />
+        <circle cx="31.5" cy="12.5" r="8.5" />
+        <circle cx="12.5" cy="31.5" r="8.5" fill="#955af6" />
+      </g>
+    ),
+  };
   return (
-    <span className={"square company tone" + (job.id % 4)} aria-hidden="true">
-      {sample(job.company)[0]}
-    </span>
+    <svg aria-hidden="true" className="company" viewBox="0 0 44 44">
+      {marks[job.company] ?? (
+        <text x="10" y="33" fontSize="30" fill="currentColor">
+          {job.company[0]}
+        </text>
+      )}
+    </svg>
   );
 }
 
 export function JobLink({ job, compact = false }: { job: Job; compact?: boolean }) {
   const { t, formatDate, sample } = useLanguage();
+  const title = sample(job.title);
+  const company = sample(job.company);
+  const location = sample(job.location);
+  const status = job.appliedByMe ? (
+    <span className="status">
+      <Check size={15} /> {t.applied}
+    </span>
+  ) : (
+    <Badge variant="secondary">{t[job.type]}</Badge>
+  );
+
+  if (compact)
+    return (
+      <Link href={"/jobs/" + job.id} className="row job-link">
+        <CompanyLogo job={job} />
+        <div>
+          <b>{title}</b>
+          <p>
+            {company} · {location}
+          </p>
+          {job.appliedByMe && status}
+        </div>
+        <ArrowUpRight size={16} className="text-muted-foreground" />
+      </Link>
+    );
+
   return (
-    <Link className="row job-link" href={"/jobs/" + job.id}>
-      <CompanyLogo job={job} />
-      <div>
-        <b>{sample(job.title)}</b>
-        <p>
-          {sample(job.company)} · {sample(job.location)}
-        </p>
-        {!compact && <p>{formatDate(job.createdAt)}</p>}
-      </div>
-      {job.appliedByMe ? (
-        <span className="status">
-          <Check size={15} /> {t.applied}
-        </span>
-      ) : (
-        <span className="tag">{t[job.type]}</span>
-      )}
+    <Link className="job-opening group" href={"/jobs/" + job.id}>
+      <Card className="h-full transition-colors group-hover:border-blue-300">
+        <div className="flex items-center gap-3">
+          <CompanyLogo job={job} />
+          <div className="flex-1">
+            <h2 className="group-hover:text-primary">{title}</h2>
+            <p className="mt-0.5">{company}</p>
+          </div>
+          <ArrowUpRight size={20} className="text-muted-foreground group-hover:text-primary" />
+        </div>
+        <p className="my-5 flex-1 text-slate-600">{sample(job.description)}</p>
+        <div className="flex flex-wrap items-center gap-3 border-t pt-4 text-[13px] text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5">
+            <MapPin size={15} />
+            {location}
+          </span>
+          {status}
+          <time className="ms-auto" dateTime={job.createdAt}>
+            {formatDate(job.createdAt)}
+          </time>
+        </div>
+      </Card>
     </Link>
   );
 }
@@ -55,7 +113,7 @@ export function RecommendedJobs() {
   const { t } = useLanguage();
   const jobs = useJobs();
   return (
-    <section className="card vacancies">
+    <Card className="vacancies">
       <div className="section-head">
         <h2>{t.newJobs}</h2>
       </div>
@@ -68,6 +126,6 @@ export function RecommendedJobs() {
       <Link className="text-btn" href="/jobs">
         {t.allJobs} <ArrowRight size={16} />
       </Link>
-    </section>
+    </Card>
   );
 }

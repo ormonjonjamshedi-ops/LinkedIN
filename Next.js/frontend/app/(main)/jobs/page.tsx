@@ -1,6 +1,9 @@
 "use client";
 
 import { useLanguage } from "@/i18n/Language";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { BriefcaseBusiness } from "lucide-react";
 import { useState } from "react";
 import { JobLink, formats, useJobs } from "@/components/Jobs";
 import { Loading, Problem } from "@/components/Common";
@@ -18,35 +21,43 @@ export default function JobsPage() {
     (job) => (!format || format === job.type) && (!mine || job.appliedByMe),
   );
   return (
-    <main className="job-page">
-      <div className="section-head">
+    <main>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <h1>
           {t.jobs} <span className="count">{visible.length}</span>
         </h1>
-      </div>
-      <section className="card">
-        <div className="filters">
-          <select
-            value={format}
-            onChange={(event) => setFormat(event.target.value)}
-            aria-label={t.format}
+        <div className="flex flex-wrap items-center gap-2">
+          <Select
+            value={format || "all"}
+            onValueChange={(value) => setFormat(value === "all" ? "" : value)}
           >
-            <option value="">{t.allFormats}</option>
-            {formats.map((key) => (
-              <option key={key} value={key}>
-                {t[key]}
-              </option>
-            ))}
-          </select>
-          <button className="btn" aria-pressed={mine} onClick={() => setMine(!mine)}>
-            {t.myApplications}
-          </button>
+            <SelectTrigger className="bg-white" aria-label={t.format}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent position="popper">
+              <SelectItem value="all">{t.allFormats}</SelectItem>
+              {formats.map((key) => (
+                <SelectItem key={key} value={key}>
+                  {t[key]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button
+            variant={mine ? "default" : "outline"}
+            aria-pressed={mine}
+            onClick={() => setMine(!mine)}
+          >
+            <BriefcaseBusiness /> {t.myApplications}
+          </Button>
         </div>
-        {visible.length === 0 && <p className="empty">{mine ? t.noApplications : t.noJobs}</p>}
+      </div>
+      {visible.length === 0 && <p className="empty">{mine ? t.noApplications : t.noJobs}</p>}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:gap-5">
         {visible.map((job) => (
           <JobLink key={job.id} job={job} />
         ))}
-      </section>
+      </div>
     </main>
   );
 }

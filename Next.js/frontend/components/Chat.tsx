@@ -8,6 +8,8 @@ import { useLanguage } from "@/i18n/Language";
 import { api } from "@/lib/api";
 import type { Message, Person } from "@/lib/types";
 import { PersonLink } from "./People";
+import { Button } from "./ui/button";
+import { Textarea } from "./ui/textarea";
 import { Loading, Problem } from "./Common";
 
 export default function Chat({ person, myId }: { person: Person; myId: number }) {
@@ -104,7 +106,7 @@ export default function Chat({ person, myId }: { person: Person; myId: number })
         }}
       >
         {send.error && <Problem error={send.error} />}
-        <textarea
+        <Textarea
           ref={field}
           value={text}
           rows={2}
@@ -120,14 +122,15 @@ export default function Chat({ person, myId }: { person: Person; myId: number })
             }
           }}
         />
-        <button
-          className="btn primary"
+        <Button
+          size="icon-lg"
+          className="rounded-full"
           aria-label={t.send}
           title={t.send}
           disabled={!text.trim() || send.isPending || !messages.isSuccess}
         >
-          <Send size={19} />
-        </button>
+          <Send className="size-[18px]" />
+        </Button>
       </form>
     </section>
   );
