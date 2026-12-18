@@ -1,0 +1,114 @@
+[
+    {
+        "id": 1,
+        "firstName": "Саид",
+        "lastName": "Шарипов",
+        "email": "demo1@example.org",
+        "passwordHash": "$2b$10$lpkuK7m0wNcuP.VZZbHJrum4hDx3BrkA8AEOgOAO0bS5DKMmIAXai",
+        "headline": "Frontend Developer",
+        "location": "Душанбе",
+        "about": "Открыт для совместных учебных проектов.",
+        "avatarUrl": "",
+        "coverUrl": "",
+        "experience": [
+            {
+                "id": 1,
+                "position": "Стажёр",
+                "company": "Skill Studio",
+                "startDate": "2026-03",
+                "endDate": "2026-05",
+                "description": "Работа над учебным проектом"
+            }
+        ],
+        "education": [
+            {
+                "id": 1,
+                "school": "Учебная академия",
+                "specialty": "Разработка",
+                "startYear": 2025,
+                "endYear": 2026
+            }
+        ],
+        "skills": [
+            "React",
+            "TypeScript"
+        ],
+        "createdAt": "2026-12-01T09:00:00.000Z"
+    },
+    {
+        "id": 2,
+        "firstName": "Манижа",
+        "lastName": "Нурова",
+        "email": "demo2@example.org",
+        "passwordHash": "$2b$10$CGE6v4Outf2Y1hvJwl.cqO0LnplL6R4LXI8DokMZHerj60qjpSbpO",
+        "headline": "UI Designer",
+        "location": "Душанбе",
+        "about": "Ищу интересные проекты и стажировки.",
+        "avatarUrl": "",
+        "coverUrl": "",
+        "experience": [],
+        "education": [],
+        "skills": [
+            "Figma",
+            "CSS"
+        ],
+        "createdAt": "2026-12-01T09:00:00.000Z"
+    },
+    {
+        "id": 3,
+        "firstName": "Алишер",
+        "lastName": "Каримов",
+        "email": "demo3@example.org",
+        "passwordHash": "$2b$10$CODfF/gNQU1lVbnMHaOG7.0rGe9l3acEa7CT5gGI9SKQBshrBhNRm",
+        "headline": "Backend Developer",
+        "location": "Душанбе",
+        "about": "Открыт для совместных учебных проектов.",
+        "avatarUrl": "",
+        "coverUrl": "",
+        "experience": [],
+        "education": [],
+        "skills": [
+            "Express",
+            "Node.js"
+        ],
+        "createdAt": "2026-12-01T09:00:00.000Z"
+    },
+    {
+        "id": 4,
+        "firstName": "Ситора",
+        "lastName": "Юсуфова",
+        "email": "demo4@example.org",
+        "passwordHash": "$2b$10$ZTnInmfW7oUiQJLMxK/HpeUdYItMinqzbPeEf7HN/vGczLECgyl1u",
+        "headline": "QA Engineer",
+        "location": "Душанбе",
+        "about": "Ищу интересные проекты и стажировки.",
+        "avatarUrl": "",
+        "coverUrl": "",
+        "experience": [],
+        "education": [],
+        "skills": [
+            "Postman",
+            "Git"
+        ],
+        "createdAt": "2026-12-01T09:00:00.000Z"
+    },
+    {
+        "id": 5,
+        "firstName": "Фарид",
+        "lastName": "Саидов",
+        "email": "demo5@example.org",
+        "passwordHash": "$2b$10$wX6dZ8zuKdyDYSPsOHy2l.E626HY4.VLXoSeLtPtgSvAHpD6i9wji",
+        "headline": "Full Stack Developer",
+        "location": "Душанбе",
+        "about": "Открыт для совместных учебных проектов.",
+        "avatarUrl": "",
+        "coverUrl": "",
+        "experience": [],
+        "education": [],
+        "skills": [
+            "React",
+            "Express"
+        ],
+        "createdAt": "2026-12-01T09:00:00.000Z"
+    }
+]

@@ -1,0 +1,106 @@
+[
+    {
+        "id": 1,
+        "title": "Frontend Intern",
+        "company": "Сарв",
+        "location": "Худжанд",
+        "type": "office",
+        "description": "Верстать карточки и формы для учебной платформы.",
+        "requirements": [
+            "HTML и CSS",
+            "Умение объяснить свою работу"
+        ],
+        "createdAt": "2026-12-02T09:00:00.000Z"
+    },
+    {
+        "id": 2,
+        "title": "UI/UX Designer",
+        "company": "Skill Studio",
+        "location": "Душанбе",
+        "type": "hybrid",
+        "description": "Разрабатывать мобильные экраны и работать с компонентами.",
+        "requirements": [
+            "Figma",
+            "Умение объяснить свою работу"
+        ],
+        "createdAt": "2026-12-03T09:00:00.000Z"
+    },
+    {
+        "id": 3,
+        "title": "Node.js Developer",
+        "company": "Атлас",
+        "location": "Худжанд",
+        "type": "remote",
+        "description": "Создавать маршруты и проверять входящие данные.",
+        "requirements": [
+            "Express",
+            "Умение объяснить свою работу"
+        ],
+        "createdAt": "2026-12-04T09:00:00.000Z"
+    },
+    {
+        "id": 4,
+        "title": "QA Intern",
+        "company": "Наво",
+        "location": "Душанбе",
+        "type": "office",
+        "description": "Писать проверки для REST API.",
+        "requirements": [
+            "Postman",
+            "Умение объяснить свою работу"
+        ],
+        "createdAt": "2026-12-05T09:00:00.000Z"
+    },
+    {
+        "id": 5,
+        "title": "React Developer",
+        "company": "Сарв",
+        "location": "Худжанд",
+        "type": "hybrid",
+        "description": "Разрабатывать ленту и формы в личном кабинете.",
+        "requirements": [
+            "React",
+            "Умение объяснить свою работу"
+        ],
+        "createdAt": "2026-12-06T09:00:00.000Z"
+    },
+    {
+        "id": 6,
+        "title": "Full Stack Developer",
+        "company": "Skill Studio",
+        "location": "Душанбе",
+        "type": "remote",
+        "description": "Подключать клиентский интерфейс к Express.",
+        "requirements": [
+            "JavaScript",
+            "Умение объяснить свою работу"
+        ],
+        "createdAt": "2026-12-07T09:00:00.000Z"
+    },
+    {
+        "id": 7,
+        "title": "Junior Designer",
+        "company": "Атлас",
+        "location": "Худжанд",
+        "type": "office",
+        "description": "Подготовить макеты и набор UI-компонентов.",
+        "requirements": [
+            "Типографика",
+            "Умение объяснить свою работу"
+        ],
+        "createdAt": "2026-12-08T09:00:00.000Z"
+    },
+    {
+        "id": 8,
+        "title": "Тестировщик интерфейсов",
+        "company": "Наво",
+        "location": "Душанбе",
+        "type": "hybrid",
+        "description": "Проверять адаптивность и доступность страниц.",
+        "requirements": [
+            "Тестирование форм",
+            "Умение объяснить свою работу"
+        ],
+        "createdAt": "2026-12-09T09:00:00.000Z"
+    }
+]

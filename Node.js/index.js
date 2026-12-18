@@ -1,0 +1,26 @@
+const express = require("express");
+const cors = require("cors");
+const { prepareData } = require("./src/utils/db");
+const auth = require("./src/middleware/authMiddleware");
+const errorHandler = require("./src/middleware/errorHandler");
+
+prepareData();
+const app = express();
+app.use(cors({ origin: process.env.CLIENT_URL || "http://localhost:3000" }));
+app.use(express.json({ limit: "100kb" }));
+
+app.use("/api/auth", require("./src/routes/auth"));
+// Барои ҳамаи саҳифаҳои дигар токени корбар лозим аст.
+app.use("/api", auth);
+app.use("/api/users", require("./src/routes/users"));
+app.use("/api/connections", require("./src/routes/connections"));
+app.use("/api/jobs", require("./src/routes/jobs"));
+
+app.use((req, res) => res.status(404).json({ message: "Маршрут не найден" }));
+app.use(errorHandler);
+
+if (require.main === module) {
+  const port = process.env.PORT || 4000;
+  app.listen(port, "localhost", () => console.log("SkillLink API: http://localhost:" + port + "/api"));
+}
+module.exports = app;

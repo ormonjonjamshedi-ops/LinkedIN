@@ -1,0 +1,28 @@
+[
+    {
+        "id": 1,
+        "userId": 1,
+        "type": "like",
+        "fromUserId": 2,
+        "postId": 1,
+        "read": true,
+        "createdAt": "2026-12-04T09:00:00.000Z"
+    },
+    {
+        "id": 2,
+        "userId": 1,
+        "type": "comment",
+        "fromUserId": 2,
+        "postId": 1,
+        "read": false,
+        "createdAt": "2026-12-05T09:00:00.000Z"
+    },
+    {
+        "id": 3,
+        "userId": 1,
+        "type": "request",
+        "fromUserId": 3,
+        "read": false,
+        "createdAt": "2026-12-06T09:00:00.000Z"
+    }
+]

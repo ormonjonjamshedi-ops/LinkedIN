@@ -1,0 +1,121 @@
+const { test, before, after } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const os = require("node:os");
+
+// Санҷиш ба файлҳои корбар даст намерасонад.
+const folder = fs.mkdtempSync(path.join(os.tmpdir(), "skilllink-test-"));
+process.env.DATA_DIR = folder;
+const app = require("../index");
+const { readData, prepareData } = require("../src/utils/db");
+const server = app.listen(0, "127.0.0.1");
+let first, second, third;
+
+async function request(token, method, route, status, data) {
+  const url = "http://127.0.0.1:" + server.address().port + "/api" + route;
+  const result = await fetch(url, {
+    method,
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+    body: JSON.stringify(data),
+  });
+  assert.equal(result.status, status, method + " " + route);
+  if (status === 204) return;
+  const body = await result.json();
+  assert.ok(!JSON.stringify(body).includes("passwordHash"));
+  return body;
+}
+
+async function login(id) {
+  const body = await request("", "POST", "/auth/login", 200, {
+    email: "demo" + id + "@example.org",
+    password: "Training" + id + "Demo",
+  });
+  return body.token;
+}
+
+before(async () => {
+  if (!server.listening) await require("node:events").once(server, "listening");
+  first = await login(1);
+  second = await login(2);
+  third = await login(3);
+});
+
+after(() => {
+  server.close();
+  fs.rmSync(folder, { recursive: true, force: true });
+});
+
+test("Authentication and session", async () => {
+  await request("", "GET", "/users/1", 401);
+  await request("invalid", "GET", "/jobs", 401);
+  const data = {
+    email: "test@example.org",
+    password: "example",
+    firstName: "A",
+    lastName: "B",
+    headline: "Dev",
+  };
+  const login = await request("", "POST", "/auth/register", 201, data);
+  const me = await request(login.token, "GET", "/auth/me", 200);
+  assert.equal(me.email, data.email);
+  await request("", "POST", "/auth/register", 400, data);
+});
+
+test("Profile, search and private fields", async () => {
+  const users = await request(first, "GET", "/users/search?q=desIGNer", 200);
+  assert.ok(users.some((row) => row.id === 2));
+  assert.equal(users[0].email, undefined);
+  const suggestions = await request(first, "GET", "/users/suggestions", 200);
+  assert.ok(suggestions.every((user) => user.id > 3));
+  await request(first, "GET", "/users/999", 404);
+  await request(first, "PUT", "/users/me", 400, { avatarUrl: "javascript:bad" });
+  const updated = await request(first, "PUT", "/users/me", 200, { id: 2, firstName: "Ормон" });
+  assert.equal(updated.id, 1);
+  const view = await request(second, "GET", "/users/1", 200);
+  assert.equal(view.firstName, "Ормон");
+  assert.equal(view.email, undefined);
+  assert.equal(view.connectionsCount, 1);
+});
+
+test("Experience, education and unique skills", async () => {
+  const work = { position: "Dev", company: "A", startDate: "2026-02" };
+  const path = "/users/me/experience";
+  await request(first, "POST", path, 400, { ...work, endDate: "2026-01" });
+  const exp = await request(first, "POST", path, 201, work);
+  await request(first, "PUT", path + "/" + exp.id, 200, { ...work, company: "B" });
+  await request(first, "DELETE", path + "/" + exp.id, 204);
+  const school = { school: "B", specialty: "IT", startYear: 2024, endYear: 2026 };
+  await request(first, "POST", "/users/me/education", 400, { ...school, startYear: 2030 });
+  const edu = await request(first, "POST", "/users/me/education", 201, school);
+  await request(first, "DELETE", "/users/me/education/" + edu.id, 204);
+  await request(first, "POST", "/users/me/skills", 201, { skill: "CSS" });
+  await request(first, "POST", "/users/me/skills", 400, { skill: " css " });
+  await request(first, "DELETE", "/users/me/skills", 200, { skill: "CSS" });
+});
+
+test("Only participants can change a connection and only the recipient can accept", async () => {
+  await request(first, "POST", "/connections/1", 400);
+  await request(first, "POST", "/connections/3", 400);
+  await request(third, "PUT", "/connections/2/accept", 403);
+  await request(third, "DELETE", "/connections/1", 403);
+  const incoming = await request(first, "GET", "/connections/requests", 200);
+  assert.equal(incoming[0].id, 3);
+  await request(first, "PUT", "/connections/2/decline", 200);
+  const link = await request(first, "POST", "/connections/3", 201);
+  await request(third, "PUT", "/connections/" + link.id + "/accept", 200);
+  assert.equal((await request(first, "GET", "/connections", 200)).length, 2);
+  assert.equal(readData("notifications")[0].type, "accepted");
+  await request(first, "DELETE", "/connections/" + link.id, 204);
+});
+
+test("Applications survive restart and stay private", async () => {
+  assert.equal((await request(first, "GET", "/jobs", 200)).length, 8);
+  const data = { coverLetter: "Hello", cvUrl: "https://example.org/cv.pdf" };
+  await request(first, "POST", "/jobs/1/apply", 400, { ...data, cvUrl: "file:///invalid" });
+  await request(first, "POST", "/jobs/1/apply", 201, data);
+  prepareData();
+  await request(first, "POST", "/jobs/1/apply", 400, data);
+  assert.equal((await request(first, "GET", "/jobs/1", 200)).appliedByMe, true);
+  assert.equal((await request(second, "GET", "/jobs/1", 200)).appliedByMe, false);
+});
