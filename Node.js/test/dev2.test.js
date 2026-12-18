@@ -116,3 +116,9 @@ test("Dev 2 · отметка прочтения не затрагивает н�
   await request(first, "PUT", path, 204, { lastId: msg.id });
   assert.equal((await request(first, "GET", "/conversations", 200))[0].unreadCount, 0);
 });
+
+test("Post length validation", async () => {
+  await request(first, "POST", "/posts", 400, {text: "x".repeat(3001)});
+  const post = await request(first, "POST", "/posts", 201, {text: "x".repeat(3000)});
+  await request(first, "DELETE", "/posts/" + post.id, 204);
+});
