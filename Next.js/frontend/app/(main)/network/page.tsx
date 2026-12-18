@@ -1,5 +1,6 @@
 "use client";
 
+import { Card } from "@/components/ui/card";
 import { useLanguage } from "@/i18n/Language";
 import { useQuery } from "@tanstack/react-query";
 import { api, useMe } from "@/lib/api";
@@ -24,10 +25,10 @@ export default function Network() {
   });
 
   return (
-    <main className="columns">
+    <main className="columns network-page">
       <div className="stack">
         <h1>{t.network}</h1>
-        <section className="card">
+        <Card>
           <h2>{t.incoming}</h2>
           {requests.isPending && <Loading />}
           {requests.error && <Problem error={requests.error} retry={requests.refetch} />}
@@ -38,8 +39,8 @@ export default function Network() {
               <Answer id={person.connectionId} />
             </div>
           ))}
-        </section>
-        <section className="card">
+        </Card>
+        <Card>
           <h2 aria-live="polite">
             {t.myContacts} {contacts.data && <span className="count">{contacts.data.length}</span>}
           </h2>
@@ -55,9 +56,11 @@ export default function Network() {
               </div>
             </div>
           ))}
-        </section>
+        </Card>
       </div>
-      <Suggestions compact />
+      <aside>
+        <Suggestions compact />
+      </aside>
     </main>
   );
 }

@@ -5,11 +5,33 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, BriefcaseBusiness, LogOut, MessageCircle, Search, UserRound, Users } from "lucide-react";
+import {
+  BriefcaseBusiness,
+  House,
+  ChevronDown,
+  LogOut,
+  MessageSquare,
+  Search,
+  UserRound,
+  Users,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
 import { api, tokenKey, useMe } from "@/lib/api";
 import type { Contact } from "@/lib/types";
 import { Avatar, Brand, Loading, Problem } from "@/components/Common";
+import ThemeSwitch from "@/components/ThemeSwitch";
+import NotificationBell from "@/components/NotificationBell";
 import "./dashboard.css";
+import "./navigation.css";
 
 function Dashboard({ children }: { children: React.ReactNode }) {
   const { t } = useLanguage();
@@ -33,9 +55,10 @@ function Dashboard({ children }: { children: React.ReactNode }) {
   const user = me.data;
   const profile = user ? "/profile/" + user.id : "/";
   const links = [
+    { href: "/feed", name: t.feed, icon: House },
     { href: profile, name: t.myProfile, icon: UserRound },
     { href: "/network", name: t.network, icon: Users },
-    { href: "/messages", name: t.messages, icon: MessageCircle },
+    { href: "/messages", name: t.messages, icon: MessageSquare },
     { href: "/jobs", name: t.jobs, icon: BriefcaseBusiness },
   ];
 
@@ -45,43 +68,17 @@ function Dashboard({ children }: { children: React.ReactNode }) {
     router.replace("/login");
   }
 
+  if (!user) return <Loading />;
+
   return (
     <div className="shell">
-      <aside className="sidebar">
-        <Link href={profile}>
-          <Brand />
-        </Link>
-        {user && (
-          <Link className="mini" href={profile}>
-            <Avatar user={user} size={72} />
-            <b>
-              {user.firstName} {user.lastName}
-            </b>
-            <span>{user.headline}</span>
+      <header className="topbar">
+        <div className="topbar-inner">
+          <Link href="/feed" className="home-link">
+            <Brand />
           </Link>
-        )}
-        <LanguageSwitcher />
-        <nav aria-label={t.menu}>
-          {links.map(({ href, icon: Icon, name }) => (
-            <Link
-              key={href}
-              href={href}
-              aria-current={pathname === href || pathname.startsWith(href + "/") ? "page" : undefined}
-            >
-              <Icon size={20} /> {name}
-              {href === "/network" && !!requests.data?.length && <b>{requests.data.length}</b>}
-            </Link>
-          ))}
-        </nav>
-        <button className="logout" onClick={logout} aria-label={t.logout}>
-          <LogOut size={19} />
-          <span>{t.logout}</span>
-        </button>
-      </aside>
-      <div className="workspace">
-        <header className="topbar">
           <form
-            className="field"
+            className="search-field"
             role="search"
             onSubmit={(event) => {
               event.preventDefault();
@@ -89,8 +86,10 @@ function Dashboard({ children }: { children: React.ReactNode }) {
               router.push("/search?" + new URLSearchParams({ q }));
             }}
           >
-            <Search />
-            <input
+            <button type="submit" aria-label={t.search}>
+              <Search size={18} />
+            </button>
+            <Input
               key={search}
               defaultValue={search}
               name="q"
@@ -98,18 +97,62 @@ function Dashboard({ children }: { children: React.ReactNode }) {
               placeholder={t.searchPlaceholder}
               aria-label={t.searchTitle}
             />
-            <button aria-label={t.search}>
-              <ArrowRight />
-            </button>
+            <span aria-hidden="true">{t.searchTitle}</span>
           </form>
-          <LanguageSwitcher />
-          {user && (
-            <Link className="account" href={profile} aria-label={t.openProfile}>
-              <Avatar user={user} size={37} />
-              <b>{user.firstName}</b>
-            </Link>
-          )}
-        </header>
+          <nav aria-label={t.menu}>
+            {links.map(({ href, icon: Icon, name }) => (
+              <Link
+                key={href}
+                href={href}
+                aria-current={pathname === href || pathname.startsWith(href + "/") ? "page" : undefined}
+              >
+                <span>
+                  <Icon size={19} />
+                  {href === "/network" && !!requests.data?.length && <b>{requests.data.length}</b>}
+                </span>
+                {name}
+              </Link>
+            ))}
+          </nav>
+          <div className="account">
+            <LanguageSwitcher />
+            <ThemeSwitch />
+            <NotificationBell />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  aria-label={t.openProfile}
+                  variant="ghost"
+                  className="gap-1.5 rounded-full !p-0 hover:bg-transparent"
+                >
+                  <Avatar user={user} size={36} />
+                  <ChevronDown className="hidden text-muted-foreground sm:block" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" sideOffset={12} className="w-60 rounded-xl p-1.5">
+                <DropdownMenuLabel className="break-words px-3 py-2">
+                  <b>
+                    {user.firstName} {user.lastName}
+                  </b>
+                  <div className="text-xs font-normal text-muted-foreground">{user.headline}</div>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link href={profile}>
+                    <UserRound />
+                    {t.myProfile}
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={logout}>
+                  <LogOut />
+                  {t.logout}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </div>
+      </header>
+      <div className="workspace">
         <Suspense fallback={<Loading />}>{children}</Suspense>
       </div>
     </div>

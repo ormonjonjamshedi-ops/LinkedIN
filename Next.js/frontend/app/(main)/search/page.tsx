@@ -1,5 +1,6 @@
 "use client";
 
+import { Card } from "@/components/ui/card";
 import { useLanguage } from "@/i18n/Language";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -20,7 +21,7 @@ export default function SearchPage() {
 
   return (
     <main className="columns">
-      <section className="card">
+      <Card>
         <h1>{t.searchTitle}</h1>
         {!q && <p>{t.searchHint}</p>}
         {q && <p>{t.results.replace("{query}", () => q)}</p>}
@@ -30,8 +31,12 @@ export default function SearchPage() {
         {results.data?.map((person) => (
           <SearchResult key={person.id} person={person} />
         ))}
-      </section>
-      {me.data && <Suggestions compact />}
+      </Card>
+      {me.data && (
+        <aside>
+          <Suggestions compact />
+        </aside>
+      )}
     </main>
   );
 }

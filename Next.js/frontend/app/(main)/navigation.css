@@ -1,0 +1,28 @@
+.account { gap:6px; }
+.theme-switch,.notification-link { display:inline-grid; place-items:center; width:34px; height:36px; flex:none; border:0; border-radius:8px; padding:0; color:inherit; background:transparent; }
+.theme-switch:hover,.notification-link:hover,.notification-link[aria-current] { background:var(--color-accent); color:var(--color-accent-foreground); }
+.notification-link { position:relative; }
+.notification-link b,.chat-count { display:grid; place-items:center; min-width:20px; height:20px; padding:0 4px; background:var(--color-primary); color:var(--color-primary-foreground); font-size:10px; border-radius:99px; }
+.notification-link b { position:absolute; top:-3px; right:-3px; border:2px solid var(--color-card); }
+.chat-count { margin-left:auto; flex:none; }
+@media (min-width:900px) and (max-width:1150px) {
+  .topbar-inner { gap:12px; }
+  .topbar nav { gap:12px; }
+  .account { gap:3px; }
+}
+@media (max-width:899px) { .shell .topbar nav { grid-template-columns:repeat(5,minmax(0,1fr)); } }
+@media (max-width:420px) {
+  .topbar-inner { gap:6px; }
+  .home-link .brand { font-size:19px; gap:4px; }
+  .home-link .brand-mark { width:25px; }
+  .account { gap:2px; padding-left:0; }
+  .account .language-select { padding-inline:4px; font-size:12px; gap:4px; }
+  .topbar .language-select > svg:first-child { display:none; }
+  .theme-switch,.notification-link { width:30px; }
+  .topbar nav a { white-space:normal; line-height:1.15; }
+}
+@media (min-width:1161px) {
+  .topbar-inner { gap:16px; }
+  .topbar nav { gap:14px; }
+  .topbar nav a { gap:6px; }
+}

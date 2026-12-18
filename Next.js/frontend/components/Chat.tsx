@@ -8,6 +8,8 @@ import { useLanguage } from "@/i18n/Language";
 import { api } from "@/lib/api";
 import type { Message, Person } from "@/lib/types";
 import { PersonLink } from "./People";
+import { Button } from "./ui/button";
+import { Textarea } from "./ui/textarea";
 import { Loading, Problem } from "./Common";
 
 export default function Chat({ person, myId }: { person: Person; myId: number }) {
@@ -27,6 +29,17 @@ export default function Chat({ person, myId }: { person: Person; myId: number })
     refetchInterval: 4000,
     gcTime: 0,
   });
+
+  const { mutate: markRead, error: readError } = useMutation({
+    mutationFn: (lastId: number) => api(path + "/read", "PUT", { lastId }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["conversations", myId] }),
+  });
+
+  useEffect(() => {
+    // Отмечаем только те сообщения, которые уже попали в историю.
+    const last = messages.data?.findLast((item) => item.receiverId === myId && !item.read);
+    if (last && !document.hidden) markRead(last.id);
+  }, [messages.data, messages.dataUpdatedAt, myId, markRead]);
 
   const send = useMutation({
     mutationFn: (value: string) => api<Message>(path, "POST", { text: value }),
@@ -70,6 +83,7 @@ export default function Chat({ person, myId }: { person: Person; myId: number })
           atBottom.current = box.scrollHeight - box.clientHeight - box.scrollTop < 60;
         }}
       >
+        {readError && <Problem error={readError} />}
         {messages.isPending && <Loading />}
         {messages.error && <Problem error={messages.error} retry={messages.refetch} />}
         {messages.isSuccess && messages.data.length === 0 && <p className="empty">{t.startChat}</p>}
@@ -104,7 +118,7 @@ export default function Chat({ person, myId }: { person: Person; myId: number })
         }}
       >
         {send.error && <Problem error={send.error} />}
-        <textarea
+        <Textarea
           ref={field}
           value={text}
           rows={2}
@@ -120,14 +134,15 @@ export default function Chat({ person, myId }: { person: Person; myId: number })
             }
           }}
         />
-        <button
-          className="btn primary"
+        <Button
+          size="icon-lg"
+          className="rounded-full"
           aria-label={t.send}
           title={t.send}
           disabled={!text.trim() || send.isPending || !messages.isSuccess}
         >
-          <Send size={19} />
-        </button>
+          <Send className="size-[18px]" />
+        </Button>
       </form>
     </section>
   );

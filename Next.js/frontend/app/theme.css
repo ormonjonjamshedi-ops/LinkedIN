@@ -1,0 +1,46 @@
+/* Theme tokens match the shared shadcn components. */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --color-background:#111827;
+  --color-foreground:#e7edf7;
+  --color-card:#182235;
+  --color-card-foreground:#e7edf7;
+  --color-popover:#1c283b;
+  --color-popover-foreground:#e7edf7;
+  --color-primary:#5283f8;
+  --color-primary-foreground:#071429;
+  --color-secondary:#243b64;
+  --color-secondary-foreground:#d0e0ff;
+  --color-muted:#202d43;
+  --color-muted-foreground:#aab9d0;
+  --color-accent:#243b64;
+  --color-accent-foreground:#d6e4ff;
+  --color-destructive:#f38c8c;
+  --color-border:#34445e;
+  --color-input:#3e506c;
+  --color-ring:#86aaff;
+}
+.auth-theme { display:flex; align-items:center; gap:8px; }
+.auth-top .theme-switch { display:inline-grid; place-items:center; height:36px; width:34px; border-radius:8px; }
+.auth-top .theme-switch:hover { background:var(--color-accent); }
+.theme-switch svg { transform:rotate(-35deg); }
+[data-theme="dark"] .theme-switch svg { transform:rotate(145deg); }
+[data-theme="dark"] body { background:#101827; }
+[data-theme="dark"] :is(.topbar,.topbar nav,.auth,.bubble,.bg-white) { background:var(--color-card); }
+[data-theme="dark"] body:has(.auth) { background:var(--color-card); }
+[data-theme="dark"] :is(.brand,.language-select,.topbar nav a,.text-slate-600) { color:var(--color-foreground); }
+[data-theme="dark"] .auth-art .brand { color:#122039; }
+[data-theme="dark"] :is(.search-field input:focus,.chat-form textarea:focus) { background:var(--color-background); }
+[data-theme="dark"] .chat-history { background:var(--color-background); }
+[data-theme="dark"] .bubble.mine { background:#2459c5; color:white; }
+[data-theme="dark"] :is(.problem,.remove-actions) { background:#42262d; color:#ffb9b3; }
+[data-theme="dark"] .status { color:#78e2bd; }
+[data-theme="dark"] .topbar nav a:is(:hover,[aria-current]) { color:var(--color-primary); }
+[data-theme="dark"] .topbar nav b { border-color:var(--color-card); }
+[data-theme="dark"] .feed-hero { background:linear-gradient(90deg,#112641 0%,#112641de 45%,#11264128 100%),url("/ascent.webp") center 57%/cover; color:#f0f5ff; }
+[data-theme="dark"] .feed-hero em { color:#a9c8ff; }
+[data-theme="dark"] .feed-hero [data-variant="outline"] { color:#e7edf7; background:#233b65; border-color:#45618b; }
+@media (prefers-reduced-motion:no-preference) {
+  .theme-switch svg { transition:transform .32s cubic-bezier(.2,.7,.2,1); }
+  body,.topbar,[data-slot="card"],.chat-history,.bubble,.notice,.auth,.theme-switch { transition:background-color .22s,color .2s,border-color .22s; }
+}

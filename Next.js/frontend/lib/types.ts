@@ -44,11 +44,12 @@ export type Message = {
   id: number;
   senderId: number;
   receiverId: number;
+  read: boolean;
   text: string;
   createdAt: string;
 };
 
-export type Conversation = Contact & { lastMessage: Message | null };
+export type Conversation = Contact & { lastMessage: Message | null; unreadCount: number };
 
 export type Job = {
   id: number;
@@ -60,4 +61,32 @@ export type Job = {
   requirements: string[];
   createdAt: string;
   appliedByMe: boolean;
+};
+
+export type Post = {
+  id: number;
+  author: Person;
+  text: string;
+  imageUrl: string;
+  createdAt: string;
+  updatedAt: string;
+  likedByMe: boolean;
+  likesCount: number;
+  commentsCount: number;
+};
+
+export type PostComment = {
+  id: number;
+  author: Person;
+  text: string;
+  createdAt: string;
+};
+
+export type Notice = {
+  id: number;
+  type: "like" | "comment" | "request" | "accepted";
+  fromUser: Person;
+  read: boolean;
+  postId?: number;
+  createdAt: string;
 };

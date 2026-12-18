@@ -8,7 +8,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
 import { api, tokenKey } from "@/lib/api";
 import type { Person } from "@/lib/types";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Brand, Problem } from "./Common";
+import ThemeSwitch from "./ThemeSwitch";
 
 type Session = { token: string; user: Person };
 
@@ -24,7 +27,7 @@ export default function AuthForm({ signup = false }: { signup?: boolean }) {
       localStorage.setItem(tokenKey, token);
       client.clear();
       client.setQueryData(["me"], user);
-      router.replace("/profile/" + user.id);
+      router.replace("/feed");
     },
   });
 
@@ -32,17 +35,19 @@ export default function AuthForm({ signup = false }: { signup?: boolean }) {
     <main className="auth">
       <section className="auth-art">
         <Brand />
-        <div>
+        <div className="auth-copy">
           <h1>
             {t.career}
             <br />
             <em>{t.connect}</em>
           </h1>
-          <p>{t.intro}</p>
         </div>
       </section>
       <section className="auth-content">
-        <LanguageSwitcher />
+        <div className="auth-top">
+          <Brand />
+          <div className="auth-theme"><ThemeSwitch /><LanguageSwitcher /></div>
+        </div>
         <form
           className="form auth-form"
           onSubmit={(event) => {
@@ -59,16 +64,16 @@ export default function AuthForm({ signup = false }: { signup?: boolean }) {
               <div className="pair">
                 <label>
                   {t.firstName}
-                  <input name="firstName" autoComplete="given-name" required />
+                  <Input name="firstName" autoComplete="given-name" required />
                 </label>
                 <label>
                   {t.lastName}
-                  <input name="lastName" autoComplete="family-name" required />
+                  <Input name="lastName" autoComplete="family-name" required />
                 </label>
               </div>
               <label>
                 {t.headline}
-                <input name="headline" placeholder={t.headlineExample} required />
+                <Input name="headline" placeholder={t.headlineExample} required />
               </label>
             </>
           )}
@@ -76,7 +81,7 @@ export default function AuthForm({ signup = false }: { signup?: boolean }) {
             {t.email}
             <span className="field">
               <Mail />
-              <input
+              <Input
                 name="email"
                 type="email"
                 autoComplete="email"
@@ -89,7 +94,7 @@ export default function AuthForm({ signup = false }: { signup?: boolean }) {
             {t.password}
             <span className="field">
               <LockKeyhole />
-              <input
+              <Input
                 name="password"
                 type={visible ? "text" : "password"}
                 placeholder={signup ? t.passwordHint : t.enterPassword}
@@ -107,9 +112,10 @@ export default function AuthForm({ signup = false }: { signup?: boolean }) {
             </span>
           </label>
           {login.error && <Problem error={login.error} />}
-          <button className="btn primary" disabled={login.isPending}>
-            {login.isPending ? t.wait : signup ? t.register : t.login} <ArrowRight size={18} />
-          </button>
+          <Button className="h-12 w-full text-[15px] font-semibold" disabled={login.isPending}>
+            {login.isPending ? t.wait : signup ? t.register : t.login}{" "}
+            <ArrowRight className="size-[18px]" />
+          </Button>
           <p>
             {signup ? t.hasProfile : t.noProfile}{" "}
             <Link href={signup ? "/login" : "/register"}>{signup ? t.login : t.createAccount}</Link>

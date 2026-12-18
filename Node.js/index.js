@@ -27,6 +27,7 @@ app.use("/api/connections", require("./src/routes/connections"));
 app.use("/api/jobs", require("./src/routes/jobs"));
 
 // Dev 2
+app.use("/api/posts", require("./src/routes/posts"));
 app.use("/api/conversations", require("./src/routes/messages"));
 app.use("/api/notifications", require("./src/routes/notifications"));
 
