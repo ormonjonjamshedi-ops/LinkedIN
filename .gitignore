@@ -1,0 +1,16 @@
+# Installed dependencies and generated files
+node_modules/
+.next/
+out/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Local configuration and runtime data
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+Thumbs.db
