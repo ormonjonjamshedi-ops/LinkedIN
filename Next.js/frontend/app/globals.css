@@ -259,7 +259,50 @@ select:focus {
 .auth-content {
   display: grid;
   place-items: center;
-  padding: 38px 6%;
+  position: relative;
+  padding: 72px 6% 38px;
+}
+.language-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: #45454b;
+}
+.language-select select {
+  appearance: none;
+  cursor: pointer;
+  color: inherit;
+  font:
+    600 14px/1.4 Arial,
+    sans-serif;
+  padding: 9px 31px 9px 36px;
+  min-height: 40px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 12px;
+  transition: border-color 0.18s;
+}
+.language-select select:hover {
+  border-color: #b7b0a7;
+}
+.language-select select:focus-visible {
+  outline: 2px solid #618aff;
+}
+.language-select svg {
+  position: absolute;
+  pointer-events: none;
+}
+.language-select svg:first-child {
+  left: 12px;
+}
+.language-select svg:last-child {
+  right: 10px;
+}
+.auth-content .language-select {
+  position: absolute;
+  top: 14px;
+  right: 6%;
 }
 .auth-form {
   width: min(100%, 400px);
@@ -306,7 +349,12 @@ select:focus {
     display: none;
   }
   .auth-content {
-    padding: 32px 16px;
+    padding: 16px;
+    gap: 12px;
+  }
+  .auth-content .language-select {
+    position: static;
+    justify-self: end;
   }
   .auth-form {
     gap: 18px;

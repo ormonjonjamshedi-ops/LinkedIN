@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage } from "@/i18n/Language";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -18,6 +19,7 @@ import {
 import { RecommendedJobs } from "@/components/Jobs";
 
 export default function ProfilePage() {
+  const { t, formatDate, sample } = useLanguage();
   const me = useMe();
   const { id } = useParams<{ id: string }>();
   const profile = useQuery({
@@ -30,6 +32,7 @@ export default function ProfilePage() {
   if (profile.error) return <Problem error={profile.error} retry={profile.refetch} />;
   const person = profile.data;
   const mine = person.id === me.data?.id;
+  const demoText = (value: string) => (person.id <= 5 ? sample(value) : value);
 
   return (
     <main className="columns">
@@ -55,29 +58,29 @@ export default function ProfilePage() {
             <div className="details">
               {person.location && (
                 <span>
-                  <MapPin size={16} /> {person.location}
+                  <MapPin size={16} /> {demoText(person.location)}
                 </span>
               )}
               {mine ? (
                 <Link href="/network">
-                  <Users size={16} /> Контакты · {person.connectionsCount}
+                  <Users size={16} /> {t.connections} · {person.connectionsCount}
                 </Link>
               ) : (
                 <span>
-                  <Users size={16} /> Контакты · {person.connectionsCount}
+                  <Users size={16} /> {t.connections} · {person.connectionsCount}
                 </span>
               )}
             </div>
-            <p className="about">{person.about || "Описание пока не добавлено."}</p>
+            <p className="about">{demoText(person.about) || t.emptyAbout}</p>
           </div>
         </section>
         <section className="card">
           <div className="section-head">
-            <h2>Навыки</h2>
+            <h2>{t.skills}</h2>
             {mine && <SkillForm />}
           </div>
           <div className="actions">
-            {person.skills.length === 0 && <p>Навыки не указаны.</p>}
+            {person.skills.length === 0 && <p>{t.emptySkills}</p>}
             {person.skills.map((skill) => (
               <span className="skill" key={skill}>
                 {skill}
@@ -88,27 +91,28 @@ export default function ProfilePage() {
         </section>
         <section className="card">
           <div className="section-head">
-            <h2>Опыт работы</h2>
+            <h2>{t.experience}</h2>
             {mine && <ExperienceForm />}
           </div>
-          {person.experience.length === 0 && <p>Опыт работы не указан.</p>}
+          {person.experience.length === 0 && <p>{t.emptyWork}</p>}
           {person.experience.map((job) => (
             <article className="entry" key={job.id}>
               <span className="square">
                 <BriefcaseBusiness size={21} />
               </span>
               <div>
-                <h3>{job.position}</h3>
+                <h3>{demoText(job.position)}</h3>
                 <b>{job.company}</b>
                 <p>
-                  {job.startDate} — {job.endDate || "сейчас"}
+                  {formatDate(job.startDate, true)} —{" "}
+                  {job.endDate ? formatDate(job.endDate, true) : t.now}
                 </p>
-                <p className="about">{job.description}</p>
+                <p className="about">{demoText(job.description)}</p>
               </div>
               {mine && (
                 <div className="actions">
                   <ExperienceForm job={job} />
-                  <RemoveEntry name={job.position} path={"/users/me/experience/" + job.id} />
+                  <RemoveEntry name={demoText(job.position)} path={"/users/me/experience/" + job.id} />
                 </div>
               )}
             </article>
@@ -116,23 +120,25 @@ export default function ProfilePage() {
         </section>
         <section className="card">
           <div className="section-head">
-            <h2>Образование</h2>
+            <h2>{t.education}</h2>
             {mine && <EducationForm />}
           </div>
-          {person.education.length === 0 && <p>Образование не указано.</p>}
+          {person.education.length === 0 && <p>{t.emptyEducation}</p>}
           {person.education.map((item) => (
             <article className="entry" key={item.id}>
               <span className="square">
                 <GraduationCap size={22} />
               </span>
               <div>
-                <h3>{item.school}</h3>
-                <b>{item.specialty}</b>
+                <h3>{demoText(item.school)}</h3>
+                <b>{demoText(item.specialty)}</b>
                 <p>
                   {item.startYear} — {item.endYear}
                 </p>
               </div>
-              {mine && <RemoveEntry name={item.school} path={"/users/me/education/" + item.id} />}
+              {mine && (
+                <RemoveEntry name={demoText(item.school)} path={"/users/me/education/" + item.id} />
+              )}
             </article>
           ))}
         </section>

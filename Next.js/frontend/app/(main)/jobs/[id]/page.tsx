@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage } from "@/i18n/Language";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -7,9 +8,10 @@ import { ArrowLeft, CheckCircle2, Send } from "lucide-react";
 import { api, useMe, useSave } from "@/lib/api";
 import type { Job } from "@/lib/types";
 import { Loading, Problem } from "@/components/Common";
-import { CompanyLogo, formats } from "@/components/Jobs";
+import { CompanyLogo } from "@/components/Jobs";
 
 export default function JobPage() {
+  const { t, formatDate, sample } = useLanguage();
   const { id } = useParams<{ id: string }>();
   const me = useMe();
   const result = useQuery({
@@ -26,25 +28,25 @@ export default function JobPage() {
     <main className="columns">
       <div className="stack">
         <Link href="/jobs" className="text-btn">
-          <ArrowLeft size={16} /> К вакансиям
+          <ArrowLeft size={16} /> {t.backToJobs}
         </Link>
         <article className="card vacancy">
           <div className="person">
             <CompanyLogo job={job} />
             <b>
-              {job.company} · {job.location}
+              {sample(job.company)} · {sample(job.location)}
             </b>
           </div>
-          <h1>{job.title}</h1>
+          <h1>{sample(job.title)}</h1>
           <p>
-            {formats[job.type]} · {new Date(job.createdAt).toLocaleDateString("ru-RU")}
+            {t[job.type]} · {formatDate(job.createdAt)}
           </p>
-          <h2>Описание</h2>
-          <p>{job.description}</p>
-          <h2>Требования</h2>
+          <h2>{t.description}</h2>
+          <p>{sample(job.description)}</p>
+          <h2>{t.requirements}</h2>
           <ul>
             {job.requirements.map((item) => (
-              <li key={item}>{item}</li>
+              <li key={item}>{sample(item)}</li>
             ))}
           </ul>
         </article>
@@ -52,7 +54,7 @@ export default function JobPage() {
       <section className="card">
         {job.appliedByMe ? (
           <div className="status">
-            <CheckCircle2 size={20} /> Вы откликнулись
+            <CheckCircle2 size={20} /> {t.applied}
           </div>
         ) : (
           <form
@@ -63,18 +65,18 @@ export default function JobPage() {
               save.mutate({ path: "/jobs/" + job.id + "/apply", method: "POST", body });
             }}
           >
-            <h2>Отклик на вакансию</h2>
+            <h2>{t.apply}</h2>
             <label>
-              Сопроводительное письмо
-              <textarea name="coverLetter" placeholder="Расскажите о своём опыте" rows={5} required />
+              {t.letter}
+              <textarea name="coverLetter" placeholder={t.letterHint} rows={5} required />
             </label>
             <label>
-              Ссылка на резюме
+              {t.resume}
               <input name="cvUrl" type="url" required placeholder="https://…" />
             </label>
             {save.error && <Problem error={save.error} />}
             <button className="btn primary" disabled={save.isPending}>
-              <Send size={17} /> Отправить отклик
+              <Send size={17} /> {t.sendApplication}
             </button>
           </form>
         )}

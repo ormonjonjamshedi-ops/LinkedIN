@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage } from "@/i18n/Language";
 import { useRef } from "react";
 import { Pencil, Plus, Trash2, X } from "lucide-react";
 import { useSave } from "@/lib/api";
@@ -15,6 +16,7 @@ type FormProps = {
 
 // Як равзанаи умумӣ барои ҳамаи формаҳои профил.
 function EditDialog({ title, path, edit, children }: FormProps) {
+  const { t } = useLanguage();
   const dialog = useRef<HTMLDialogElement>(null);
   const save = useSave(() => dialog.current?.close());
   return (
@@ -31,7 +33,7 @@ function EditDialog({ title, path, edit, children }: FormProps) {
         }}
       >
         {edit ? <Pencil size={16} /> : <Plus size={18} />}
-        {path === "/users/me" && "Редактировать"}
+        {path === "/users/me" && t.edit}
       </button>
       <dialog ref={dialog} aria-label={title}>
         <form
@@ -47,7 +49,7 @@ function EditDialog({ title, path, edit, children }: FormProps) {
             <button
               type="button"
               className="icon"
-              aria-label="Закрыть"
+              aria-label={t.close}
               onClick={() => dialog.current?.close()}
             >
               <X />
@@ -56,7 +58,7 @@ function EditDialog({ title, path, edit, children }: FormProps) {
           {children}
           {save.error && <Problem error={save.error} />}
           <button className="btn primary" disabled={save.isPending}>
-            {save.isPending ? "Сохраняем…" : "Сохранить"}
+            {save.isPending ? t.saving : t.save}
           </button>
         </form>
       </dialog>
@@ -65,36 +67,37 @@ function EditDialog({ title, path, edit, children }: FormProps) {
 }
 
 export function ProfileForm({ profile }: { profile: Profile }) {
+  const { t } = useLanguage();
   return (
-    <EditDialog title="Редактировать профиль" path="/users/me" edit>
+    <EditDialog title={t.editProfile} path="/users/me" edit>
       <div className="pair">
         <label>
-          Имя
+          {t.firstName}
           <input name="firstName" defaultValue={profile.firstName} required />
         </label>
         <label>
-          Фамилия
+          {t.lastName}
           <input name="lastName" defaultValue={profile.lastName} required />
         </label>
       </div>
       <label>
-        Специализация
+        {t.headline}
         <input name="headline" defaultValue={profile.headline} required />
       </label>
       <label>
-        Город
+        {t.city}
         <input name="location" defaultValue={profile.location} />
       </label>
       <label>
-        О себе
+        {t.about}
         <textarea name="about" rows={3} defaultValue={profile.about} />
       </label>
       <label>
-        Ссылка на фотографию
+        {t.avatarUrl}
         <input type="url" name="avatarUrl" placeholder="https://…" defaultValue={profile.avatarUrl} />
       </label>
       <label>
-        Ссылка на обложку
+        {t.coverUrl}
         <input type="url" name="coverUrl" placeholder="https://…" defaultValue={profile.coverUrl} />
       </label>
     </EditDialog>
@@ -102,30 +105,31 @@ export function ProfileForm({ profile }: { profile: Profile }) {
 }
 
 export function ExperienceForm({ job }: { job?: Experience }) {
+  const { t } = useLanguage();
   const path = "/users/me/experience" + (job ? "/" + job.id : "");
   return (
-    <EditDialog title={job ? "Изменить опыт работы" : "Добавить опыт работы"} path={path} edit={!!job}>
+    <EditDialog title={job ? t.editWork : t.addWork} path={path} edit={!!job}>
       <label>
-        Должность
+        {t.position}
         <input name="position" defaultValue={job?.position} required />
       </label>
       <label>
-        Компания
+        {t.company}
         <input name="company" defaultValue={job?.company} required />
       </label>
       <div className="pair">
         <label>
-          Начало
+          {t.startDate}
           <input type="month" name="startDate" defaultValue={job?.startDate} required />
         </label>
         <label>
-          Окончание
+          {t.endDate}
           <input type="month" name="endDate" defaultValue={job?.endDate} />
         </label>
       </div>
-      <p>Если работаете здесь сейчас, оставьте окончание пустым.</p>
+      <p>{t.currentHint}</p>
       <label>
-        Описание
+        {t.description}
         <textarea name="description" rows={3} defaultValue={job?.description} />
       </label>
     </EditDialog>
@@ -133,23 +137,24 @@ export function ExperienceForm({ job }: { job?: Experience }) {
 }
 
 export function EducationForm() {
+  const { t } = useLanguage();
   return (
-    <EditDialog title="Добавить образование" path="/users/me/education">
+    <EditDialog title={t.addEducation} path="/users/me/education">
       <label>
-        Учебное заведение
+        {t.school}
         <input name="school" required />
       </label>
       <label>
-        Специальность
+        {t.specialty}
         <input name="specialty" required />
       </label>
       <div className="pair">
         <label>
-          Год начала
+          {t.startYear}
           <input type="number" name="startYear" required min="1000" max="9999" />
         </label>
         <label>
-          Год окончания
+          {t.endYear}
           <input type="number" name="endYear" required min="1000" max="9999" />
         </label>
       </div>
@@ -158,27 +163,29 @@ export function EducationForm() {
 }
 
 export function SkillForm() {
+  const { t } = useLanguage();
   return (
-    <EditDialog title="Добавить навык" path="/users/me/skills">
+    <EditDialog title={t.addSkill} path="/users/me/skills">
       <label>
-        Навык
-        <input name="skill" placeholder="Например, JavaScript" required />
+        {t.skill}
+        <input name="skill" placeholder={t.skillHint} required />
       </label>
     </EditDialog>
   );
 }
 
 export function RemoveEntry({ path, name }: { path: string; name: string }) {
+  const { t } = useLanguage();
   const save = useSave();
   const skill = path === "/users/me/skills";
   return (
     <>
       <button
         className={skill ? "remove-skill" : "icon"}
-        aria-label={"Удалить: " + name}
+        aria-label={t.delete + ": " + name}
         disabled={save.isPending}
         onClick={() => {
-          if (window.confirm("Удалить «" + name + "»?")) {
+          if (window.confirm(t.confirmDelete.replace("{name}", () => name))) {
             save.mutate({ path, method: "DELETE", body: skill ? { skill: name } : undefined });
           }
         }}

@@ -1,3 +1,4 @@
+import { useLanguage } from "@/i18n/Language";
 import { LoaderCircle, RotateCw } from "lucide-react";
 import { useState } from "react";
 import type { Person } from "@/lib/types";
@@ -12,21 +13,23 @@ export function Brand() {
 }
 
 export function Loading() {
+  const { t } = useLanguage();
   return (
     <div className="loading" role="status">
       <LoaderCircle size={20} />
-      Загрузка…
+      {t.loading}
     </div>
   );
 }
 
 export function Problem({ error, retry }: { error: Error; retry?: () => void }) {
+  const { t, errorText } = useLanguage();
   return (
     <div role="alert" className="problem">
-      {error.message}
+      {errorText(error)}
       {retry && (
         <button type="button" onClick={() => retry()}>
-          <RotateCw size={15} /> Повторить
+          <RotateCw size={15} /> {t.retry}
         </button>
       )}
     </div>
