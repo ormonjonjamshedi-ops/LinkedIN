@@ -139,7 +139,10 @@ export default function ProfilePage() {
                 </p>
               </div>
               {mine && (
-                <RemoveEntry name={demoText(item.school)} path={"/users/me/education/" + item.id} />
+                <div className="actions">
+                  <EducationForm item={item} />
+                  <RemoveEntry name={demoText(item.school)} path={"/users/me/education/" + item.id} />
+                </div>
               )}
             </article>
           ))}
