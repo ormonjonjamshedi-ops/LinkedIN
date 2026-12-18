@@ -23,6 +23,7 @@
   gap: clamp(14px, 2vw, 30px);
 }
 .home-link,
+.brand-group,
 .account,
 .topbar nav,
 .topbar nav a,
@@ -33,6 +34,39 @@
 .home-link,
 .account {
   flex: none;
+}
+.brand-group {
+  gap: 8px;
+}
+.sidebar[data-slot="dialog-content"] {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  top: 0;
+  left: 0;
+  translate: none;
+  height: 100dvh;
+  width: min(284px, 100vw - 24px);
+  max-width: none;
+  padding: 20px 16px;
+  border: none;
+  border-radius: 0 16px 16px 0;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+.sidebar[data-state="open"] {
+  animation: slideFromLeft 180ms ease-out;
+}
+.sidebar[data-state="closed"] {
+  animation: slideFromLeft 140ms ease-in reverse;
+}
+@keyframes slideFromLeft {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
 }
 .search-field {
   container-type: inline-size;
@@ -513,6 +547,15 @@ aside .row {
   }
 }
 @media (max-width: 980px) {
+  .topbar-inner {
+    gap: 12px;
+  }
+  .topbar .brand {
+    font-size: 22px;
+  }
+  .account > button > .lucide-chevron-down {
+    display: none;
+  }
   .columns {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -678,12 +721,31 @@ aside .row {
     gap: 6px;
   }
 }
-@media (max-width: 374px) {
+@media (max-width: 430px) {
+  .brand-group {
+    gap: 4px;
+  }
+  .brand-group > button {
+    width: 32px;
+  }
+  .topbar .brand {
+    font-size: 20px;
+    gap: 6px;
+  }
+  .topbar .brand-mark {
+    width: 26px;
+  }
   .topbar .language-select > svg:first-child {
     display: none;
   }
   .account {
     gap: 2px;
+    padding: 0;
+  }
+}
+@media (max-width: 374px) {
+  .topbar .brand-mark {
+    display: none;
   }
   .topbar nav a {
     white-space: normal;

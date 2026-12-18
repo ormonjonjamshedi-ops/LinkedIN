@@ -1,8 +1,17 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Person } from "./types";
 
-const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api";
+const baseUrl = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api").replace(/\/+$/, "");
 export const tokenKey = "skilllink-token";
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public field?: string,
+  ) {
+    super(message);
+  }
+}
 
 // Ҳамаи дархостҳо аз ҳамин ҷо ба Express мераванд.
 export async function api<T>(
@@ -32,14 +41,15 @@ export async function api<T>(
     window.location.replace("/login");
   }
   const data = await response.json();
-  if (!response.ok) throw new Error(data.message || "Ошибка запроса");
+  if (!response.ok) throw new ApiError(data.message || "Ошибка запроса", data.field);
   return data;
 }
 
 export function useMe() {
   return useQuery({
     queryKey: ["me"],
-    queryFn: () => (localStorage.getItem(tokenKey) ? api<Person>("/auth/me") : null),
+    queryFn: ({ signal }) =>
+      localStorage.getItem(tokenKey) ? api<Person>("/auth/me", "GET", undefined, signal) : null,
   });
 }
 

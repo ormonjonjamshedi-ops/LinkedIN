@@ -1,6 +1,6 @@
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
-const { readData, writeData } = require("../utils/db");
+const { readData, writeData, nextId } = require("../utils/db");
 
 function result(user) {
   const { passwordHash, ...account } = user;
@@ -10,24 +10,26 @@ function result(user) {
 
 async function register(req, res) {
   const { firstName, lastName, headline, email, password } = req.body || {};
-  const fields = [firstName, lastName, headline, email, password];
-  if (fields.some((field) => typeof field !== "string" || !field.trim())) {
-    return res.status(400).json({ message: "Заполните все поля" });
+  for (const field of ["firstName", "lastName", "headline", "email", "password"]) {
+    const value = req.body?.[field];
+    if (typeof value !== "string" || !value.trim()) {
+      return res.status(400).json({ field, message: "Заполните все поля" });
+    }
   }
   const address = email.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) {
-    return res.status(400).json({ message: "Проверьте почту" });
+    return res.status(400).json({ field: "email", message: "Проверьте почту" });
   }
   if (password.length < 6 || Buffer.byteLength(password) > 72) {
-    return res.status(400).json({ message: "Пароль от 6 символов и до 72 байт" });
+    return res.status(400).json({ field: "password", message: "Пароль от 6 символов и до 72 байт" });
   }
   const passwordHash = await bcrypt.hash(password, 10);
   const users = readData("users");
   if (users.some((user) => user.email === address)) {
-    return res.status(400).json({ message: "Эта почта уже занята" });
+    return res.status(400).json({ field: "email", message: "Эта почта уже занята" });
   }
   const user = {
-    id: Math.max(0, ...users.map((row) => row.id)) + 1,
+    id: nextId(users),
     firstName: firstName.trim(),
     lastName: lastName.trim(),
     headline: headline.trim(),

@@ -1,11 +1,10 @@
-const { readData, writeData } = require("./db");
+const { readData, writeData, nextId } = require("./db");
 
 function createNotification({ userId, type, fromUserId, postId }) {
   if (userId === fromUserId) return;
   const rows = readData("notifications");
-  const id = Math.max(0, ...rows.map((row) => row.id)) + 1;
   const notice = {
-    id,
+    id: nextId(rows),
     userId,
     type,
     fromUserId,
