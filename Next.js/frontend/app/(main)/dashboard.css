@@ -328,6 +328,44 @@
 .remove-skill:hover {
   background: #dce5ff;
 }
+.remove-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  border-radius: 20px;
+  padding: 3px;
+  background: #fff1ee;
+  color: #85362b;
+}
+.remove-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+  border-radius: 18px;
+  font-weight: 600;
+  font-size: 13px;
+}
+.remove-actions button:hover {
+  background: #ffded7;
+}
+.remove-actions .confirm-remove {
+  padding: 4px 12px;
+  color: white;
+  background: #b2382b;
+}
+.remove-actions .confirm-remove:hover {
+  background: #92281c;
+}
+.skill:has(.remove-actions) {
+  max-width: 100%;
+  flex-wrap: wrap;
+  padding: 2px 2px 2px 13px;
+  background: #fff1ee;
+  color: #85362b;
+}
 .status {
   color: #24624c;
   background: #e5f4e9;
@@ -590,6 +628,11 @@ dialog p {
   }
   .entry .actions {
     flex-direction: column;
+  }
+  .entry .actions:has(.remove-actions) {
+    grid-column: 2 / -1;
+    flex-direction: row;
+    justify-content: flex-end;
   }
   .square {
     width: 40px;

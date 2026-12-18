@@ -6,7 +6,7 @@ import { ArrowUpRight, Check, MessageCircle, UserPlus, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { api, useMe, useSave } from "@/lib/api";
 import type { Person, Profile } from "@/lib/types";
-import { Avatar, Loading, Problem } from "./Common";
+import { Avatar, Loading, Problem, RemoveButton } from "./Common";
 
 export function PersonLink({ person }: { person: Person }) {
   return (
@@ -70,23 +70,8 @@ export function Answer({ id }: { id: number }) {
 
 export function RemoveContact({ id, pending = false }: { id: number; pending?: boolean }) {
   const { t } = useLanguage();
-  const save = useSave();
-  return (
-    <div>
-      <button
-        className="btn"
-        disabled={save.isPending}
-        onClick={() => {
-          if (window.confirm(pending ? t.confirmCancel : t.confirmRemove)) {
-            save.mutate({ path: "/connections/" + id, method: "DELETE" });
-          }
-        }}
-      >
-        {pending ? t.cancel : t.remove}
-      </button>
-      {save.error && <Problem error={save.error} />}
-    </div>
-  );
+  const action = pending ? t.cancel : t.remove;
+  return <RemoveButton path={"/connections/" + id} className="btn" label={action} action={action} />;
 }
 
 export function MessageLink({ person }: { person: Person }) {

@@ -4,8 +4,8 @@ import { useLanguage } from "@/i18n/Language";
 import { useRef } from "react";
 import { Pencil, Plus, Trash2, X } from "lucide-react";
 import { useSave } from "@/lib/api";
-import type { Experience, Profile } from "@/lib/types";
-import { Problem } from "./Common";
+import type { Education, Experience, Profile } from "@/lib/types";
+import { Problem, RemoveButton } from "./Common";
 
 type FormProps = {
   title: string;
@@ -136,26 +136,41 @@ export function ExperienceForm({ job }: { job?: Experience }) {
   );
 }
 
-export function EducationForm() {
+export function EducationForm({ item }: { item?: Education }) {
   const { t } = useLanguage();
+  const path = "/users/me/education" + (item ? "/" + item.id : "");
   return (
-    <EditDialog title={t.addEducation} path="/users/me/education">
+    <EditDialog title={item ? t.editEducation : t.addEducation} path={path} edit={!!item}>
       <label>
         {t.school}
-        <input name="school" required />
+        <input name="school" defaultValue={item?.school} required />
       </label>
       <label>
         {t.specialty}
-        <input name="specialty" required />
+        <input name="specialty" defaultValue={item?.specialty} required />
       </label>
       <div className="pair">
         <label>
           {t.startYear}
-          <input type="number" name="startYear" required min="1000" max="9999" />
+          <input
+            type="number"
+            name="startYear"
+            defaultValue={item?.startYear}
+            required
+            min="1000"
+            max="9999"
+          />
         </label>
         <label>
           {t.endYear}
-          <input type="number" name="endYear" required min="1000" max="9999" />
+          <input
+            type="number"
+            name="endYear"
+            defaultValue={item?.endYear}
+            required
+            min="1000"
+            max="9999"
+          />
         </label>
       </div>
     </EditDialog>
@@ -176,23 +191,16 @@ export function SkillForm() {
 
 export function RemoveEntry({ path, name }: { path: string; name: string }) {
   const { t } = useLanguage();
-  const save = useSave();
   const skill = path === "/users/me/skills";
   return (
-    <>
-      <button
-        className={skill ? "remove-skill" : "icon"}
-        aria-label={t.delete + ": " + name}
-        disabled={save.isPending}
-        onClick={() => {
-          if (window.confirm(t.confirmDelete.replace("{name}", () => name))) {
-            save.mutate({ path, method: "DELETE", body: skill ? { skill: name } : undefined });
-          }
-        }}
-      >
-        {skill ? <X size={14} /> : <Trash2 />}
-      </button>
-      {save.error && <Problem error={save.error} />}
-    </>
+    <RemoveButton
+      path={path}
+      body={skill ? { skill: name } : undefined}
+      className={skill ? "remove-skill" : "icon"}
+      label={t.delete + ": " + name}
+      action={t.delete}
+    >
+      {skill ? <X size={14} /> : <Trash2 />}
+    </RemoveButton>
   );
 }

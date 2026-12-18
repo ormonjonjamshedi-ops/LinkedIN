@@ -106,7 +106,7 @@ function saveExperience(req, res) {
 router.post("/me/experience", saveExperience);
 router.put("/me/experience/:expId", saveExperience);
 
-router.post("/me/education", (req, res) => {
+function saveEducation(req, res) {
   const body = req.body || {};
   const school = text(body.school);
   const specialty = text(body.specialty);
@@ -124,11 +124,23 @@ router.post("/me/education", (req, res) => {
     return res.status(400).json({ message: "Проверьте учебное заведение, специальность и годы" });
   }
   const list = req.profile.education;
-  const item = { id: nextId(list), school, specialty, startYear, endYear };
+  const entry = { school, specialty, startYear, endYear };
+  if (req.params.id) {
+    const item = list.find((row) => row.id === Number(req.params.id));
+    if (!item) return res.status(404).json({ message: "Запись не найдена" });
+    Object.assign(item, entry);
+    writeData("users", req.users);
+    return res.json(item);
+  }
+
+  const item = { id: nextId(list), ...entry };
   list.push(item);
   writeData("users", req.users);
   res.status(201).json(item);
-});
+}
+
+router.post("/me/education", saveEducation);
+router.put("/me/education/:id", saveEducation);
 
 function removeEntry(req, res, list) {
   const index = list.findIndex((item) => item.id === Number(req.params.id));

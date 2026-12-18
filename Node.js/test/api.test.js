@@ -78,20 +78,35 @@ test("Profile, search and private fields", async () => {
   assert.equal(view.connectionsCount, 1);
 });
 
-test("Experience, education and unique skills", async () => {
+test("Experience and unique skills", async () => {
   const work = { position: "Dev", company: "A", startDate: "2026-02" };
   const path = "/users/me/experience";
   await request(first, "POST", path, 400, { ...work, endDate: "2026-01" });
   const exp = await request(first, "POST", path, 201, work);
   await request(first, "PUT", path + "/" + exp.id, 200, { ...work, company: "B" });
   await request(first, "DELETE", path + "/" + exp.id, 204);
-  const school = { school: "B", specialty: "IT", startYear: 2024, endYear: 2026 };
-  await request(first, "POST", "/users/me/education", 400, { ...school, startYear: 2030 });
-  const edu = await request(first, "POST", "/users/me/education", 201, school);
-  await request(first, "DELETE", "/users/me/education/" + edu.id, 204);
   await request(first, "POST", "/users/me/skills", 201, { skill: "CSS" });
   await request(first, "POST", "/users/me/skills", 400, { skill: " css " });
   await request(first, "DELETE", "/users/me/skills", 200, { skill: "CSS" });
+});
+
+test("Education edits update only the selected entry in the owner's profile", async () => {
+  const path = "/users/me/education";
+  const original = (await request(first, "GET", "/users/1", 200)).education;
+  const school = { school: "B", specialty: "IT", startYear: 2024, endYear: 2024 };
+  await request(first, "POST", path, 400, { ...school, startYear: 2030 });
+  const item = await request(first, "POST", path, 201, school);
+  const url = path + "/" + item.id;
+  const edit = { school: "C", specialty: "Design", startYear: "2025", endYear: "2026" };
+  await request(second, "PUT", url, 404, edit);
+  await request(first, "PUT", url, 400, { ...edit, endYear: "2023" });
+  await request(first, "PUT", url, 400, { ...edit, school: " " });
+  assert.deepEqual((await request(first, "GET", "/users/1", 200)).education, [...original, item]);
+  const updated = await request(first, "PUT", url, 200, { ...edit, id: 999 });
+  assert.deepEqual(updated, { id: item.id, school: "C", specialty: "Design", startYear: 2025, endYear: 2026 });
+  assert.deepEqual((await request(second, "GET", "/users/1", 200)).education, [...original, updated]);
+  await request(first, "DELETE", url, 204);
+  await request(first, "PUT", url, 404, edit);
 });
 
 test("Only participants can change a connection and only the recipient can accept", async () => {
