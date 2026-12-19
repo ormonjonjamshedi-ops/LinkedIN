@@ -30,6 +30,9 @@ export type Profile = Person & {
   skills: string[];
   experience: Experience[];
   education: Education[];
+  followersCount: number;
+  followedByMe: boolean;
+  endorsements: { skill: string; count: number; endorsedByMe: boolean }[];
   connectionsCount: number;
   connection: {
     id: number;
@@ -44,11 +47,12 @@ export type Message = {
   id: number;
   senderId: number;
   receiverId: number;
+  read: boolean;
   text: string;
   createdAt: string;
 };
 
-export type Conversation = Contact & { lastMessage: Message | null };
+export type Conversation = Contact & { lastMessage: Message | null; unreadCount: number };
 
 export type Job = {
   id: number;
@@ -59,5 +63,40 @@ export type Job = {
   type: "remote" | "office" | "hybrid";
   requirements: string[];
   createdAt: string;
+  savedByMe: boolean;
   appliedByMe: boolean;
+};
+
+export type Post = {
+  id: number;
+  author: Person;
+  text: string;
+  imageUrl: string;
+  createdAt: string;
+  updatedAt: string;
+  bookmarkedByMe: boolean;
+  repostedByMe: boolean;
+  repostsCount: number;
+  sharedBy?: Person;
+  sharedAt?: string;
+  following: boolean;
+  likedByMe: boolean;
+  likesCount: number;
+  commentsCount: number;
+};
+
+export type PostComment = {
+  id: number;
+  author: Person;
+  text: string;
+  createdAt: string;
+};
+
+export type Notice = {
+  id: number;
+  type: "like" | "comment" | "request" | "accepted";
+  fromUser: Person;
+  read: boolean;
+  postId?: number;
+  createdAt: string;
 };

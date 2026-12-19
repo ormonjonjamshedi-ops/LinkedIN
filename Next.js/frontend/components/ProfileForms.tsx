@@ -1,8 +1,13 @@
 "use client";
 
 import { useLanguage } from "@/i18n/Language";
-import { useRef } from "react";
+import { useState } from "react";
+import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Pencil, Plus, Trash2, X } from "lucide-react";
+import ImagePicker from "./ImagePicker";
 import { useSave } from "@/lib/api";
 import type { Education, Experience, Profile } from "@/lib/types";
 import { Problem, RemoveButton } from "./Common";
@@ -17,52 +22,63 @@ type FormProps = {
 // Як равзанаи умумӣ барои ҳамаи формаҳои профил.
 function EditDialog({ title, path, edit, children }: FormProps) {
   const { t } = useLanguage();
-  const dialog = useRef<HTMLDialogElement>(null);
-  const save = useSave(() => dialog.current?.close());
+  const [open, setOpen] = useState(false);
+  const save = useSave(() => setOpen(false));
+  const profile = path === "/users/me";
+
   return (
-    <>
-      <button
-        type="button"
-        className={path === "/users/me" ? "btn primary" : "icon"}
-        title={title}
-        aria-label={title}
-        onClick={() => {
-          save.reset();
-          dialog.current?.querySelector("form")?.reset();
-          dialog.current?.showModal();
-        }}
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (next) save.reset();
+        setOpen(next);
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button
+          type="button"
+          title={title}
+          aria-label={title}
+          variant={profile ? "default" : "ghost"}
+          size={profile ? "default" : "icon-sm"}
+          className={profile ? "edit-profile" : "tool"}
+        >
+          {edit ? <Pencil /> : <Plus className="size-[19px]" />}
+          {profile && t.edit}
+        </Button>
+      </DialogTrigger>
+      <DialogContent
+        showCloseButton={false}
+        aria-describedby={undefined}
+        className="max-h-[90dvh] overflow-y-auto rounded-2xl"
       >
-        {edit ? <Pencil size={16} /> : <Plus size={18} />}
-        {path === "/users/me" && t.edit}
-      </button>
-      <dialog ref={dialog} aria-label={title}>
+        <div className="flex items-center justify-between gap-3">
+          <DialogTitle className="text-xl">{title}</DialogTitle>
+          <DialogClose asChild>
+            <Button variant="ghost" size="icon-sm" aria-label={t.close}>
+              <X />
+            </Button>
+          </DialogClose>
+        </div>
         <form
           className="form"
           onSubmit={(event) => {
             event.preventDefault();
-            const body = Object.fromEntries(new FormData(event.currentTarget));
+            const form = new FormData(event.currentTarget);
+            const body = profile ? form : Object.fromEntries(form);
             save.mutate({ path, body, method: edit ? "PUT" : "POST" });
           }}
         >
-          <div className="section-head">
-            <h2>{title}</h2>
-            <button
-              type="button"
-              className="icon"
-              aria-label={t.close}
-              onClick={() => dialog.current?.close()}
-            >
-              <X />
-            </button>
-          </div>
-          {children}
+          <fieldset className="contents" disabled={save.isPending}>
+            {children}
+          </fieldset>
           {save.error && <Problem error={save.error} />}
-          <button className="btn primary" disabled={save.isPending}>
+          <Button size="lg" disabled={save.isPending}>
             {save.isPending ? t.saving : t.save}
-          </button>
+          </Button>
         </form>
-      </dialog>
-    </>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -73,33 +89,28 @@ export function ProfileForm({ profile }: { profile: Profile }) {
       <div className="pair">
         <label>
           {t.firstName}
-          <input name="firstName" defaultValue={profile.firstName} required />
+          <Input name="firstName" defaultValue={profile.firstName} required />
         </label>
         <label>
           {t.lastName}
-          <input name="lastName" defaultValue={profile.lastName} required />
+          <Input name="lastName" defaultValue={profile.lastName} required />
         </label>
       </div>
       <label>
         {t.headline}
-        <input name="headline" defaultValue={profile.headline} required />
+        <Input name="headline" defaultValue={profile.headline} required />
       </label>
       <label>
         {t.city}
-        <input name="location" defaultValue={profile.location} />
+        <Input name="location" defaultValue={profile.location} />
       </label>
       <label>
         {t.about}
-        <textarea name="about" rows={3} defaultValue={profile.about} />
+        <Textarea name="about" rows={3} defaultValue={profile.about} />
       </label>
-      <label>
-        {t.avatarUrl}
-        <input type="url" name="avatarUrl" placeholder="https://…" defaultValue={profile.avatarUrl} />
-      </label>
-      <label>
-        {t.coverUrl}
-        <input type="url" name="coverUrl" placeholder="https://…" defaultValue={profile.coverUrl} />
-      </label>
+      <ImagePicker name="avatarUrl" label={t.avatarPhoto} value={profile.avatarUrl} />
+      <ImagePicker name="coverUrl" label={t.coverPhoto} value={profile.coverUrl} />
+      <p className="text-xs text-muted-foreground">{t.imageHint}</p>
     </EditDialog>
   );
 }
@@ -111,26 +122,26 @@ export function ExperienceForm({ job }: { job?: Experience }) {
     <EditDialog title={job ? t.editWork : t.addWork} path={path} edit={!!job}>
       <label>
         {t.position}
-        <input name="position" defaultValue={job?.position} required />
+        <Input name="position" defaultValue={job?.position} required />
       </label>
       <label>
         {t.company}
-        <input name="company" defaultValue={job?.company} required />
+        <Input name="company" defaultValue={job?.company} required />
       </label>
       <div className="pair">
         <label>
           {t.startDate}
-          <input type="month" name="startDate" defaultValue={job?.startDate} required />
+          <Input type="month" name="startDate" defaultValue={job?.startDate} required />
         </label>
         <label>
           {t.endDate}
-          <input type="month" name="endDate" defaultValue={job?.endDate} />
+          <Input type="month" name="endDate" defaultValue={job?.endDate} />
         </label>
       </div>
       <p>{t.currentHint}</p>
       <label>
         {t.description}
-        <textarea name="description" rows={3} defaultValue={job?.description} />
+        <Textarea name="description" rows={3} defaultValue={job?.description} />
       </label>
     </EditDialog>
   );
@@ -143,16 +154,16 @@ export function EducationForm({ item }: { item?: Education }) {
     <EditDialog title={item ? t.editEducation : t.addEducation} path={path} edit={!!item}>
       <label>
         {t.school}
-        <input name="school" defaultValue={item?.school} required />
+        <Input name="school" defaultValue={item?.school} required />
       </label>
       <label>
         {t.specialty}
-        <input name="specialty" defaultValue={item?.specialty} required />
+        <Input name="specialty" defaultValue={item?.specialty} required />
       </label>
       <div className="pair">
         <label>
           {t.startYear}
-          <input
+          <Input
             type="number"
             name="startYear"
             defaultValue={item?.startYear}
@@ -163,7 +174,7 @@ export function EducationForm({ item }: { item?: Education }) {
         </label>
         <label>
           {t.endYear}
-          <input
+          <Input
             type="number"
             name="endYear"
             defaultValue={item?.endYear}
@@ -183,7 +194,7 @@ export function SkillForm() {
     <EditDialog title={t.addSkill} path="/users/me/skills">
       <label>
         {t.skill}
-        <input name="skill" placeholder={t.skillHint} required />
+        <Input name="skill" placeholder={t.skillHint} required />
       </label>
     </EditDialog>
   );
@@ -196,7 +207,7 @@ export function RemoveEntry({ path, name }: { path: string; name: string }) {
     <RemoveButton
       path={path}
       body={skill ? { skill: name } : undefined}
-      className={skill ? "remove-skill" : "icon"}
+      className={skill ? "remove-skill" : "icon tool"}
       label={t.delete + ": " + name}
       action={t.delete}
     >

@@ -8,6 +8,8 @@ import { useLanguage } from "@/i18n/Language";
 import { api } from "@/lib/api";
 import type { Message, Person } from "@/lib/types";
 import { PersonLink } from "./People";
+import { Button } from "./ui/button";
+import { Textarea } from "./ui/textarea";
 import { Loading, Problem } from "./Common";
 
 export default function Chat({ person, myId }: { person: Person; myId: number }) {
@@ -15,6 +17,7 @@ export default function Chat({ person, myId }: { person: Person; myId: number })
   const [text, setText] = useState("");
   const client = useQueryClient();
   const history = useRef<HTMLDivElement>(null);
+  const end = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
   const field = useRef<HTMLTextAreaElement>(null);
   const path = "/conversations/" + person.id + "/messages";
@@ -27,6 +30,34 @@ export default function Chat({ person, myId }: { person: Person; myId: number })
     refetchInterval: 4000,
     gcTime: 0,
   });
+
+  const { mutate: markRead, error: readError } = useMutation({
+    mutationFn: (lastId: number) => api(path + "/read", "PUT", { lastId }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["conversations", myId] }),
+  });
+
+  useEffect(() => {
+    const last = messages.data?.findLast((item) => item.receiverId === myId && !item.read);
+    if (!last || !end.current) return;
+
+    // Паёмро танҳо вақте хондашуда мекунем, ки охири суҳбат намоён бошад.
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting || document.hidden) return;
+      observer.disconnect();
+      markRead(last.id);
+    });
+    const marker = end.current;
+    function checkVisible() {
+      observer.disconnect();
+      if (!document.hidden) observer.observe(marker);
+    }
+    checkVisible();
+    document.addEventListener("visibilitychange", checkVisible);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", checkVisible);
+    };
+  }, [messages.data, messages.dataUpdatedAt, myId, markRead]);
 
   const send = useMutation({
     mutationFn: (value: string) => api<Message>(path, "POST", { text: value }),
@@ -67,9 +98,10 @@ export default function Chat({ person, myId }: { person: Person; myId: number })
         ref={history}
         onScroll={(event) => {
           const box = event.currentTarget;
-          atBottom.current = box.scrollHeight - box.clientHeight - box.scrollTop < 60;
+          atBottom.current = box.scrollHeight - box.clientHeight - box.scrollTop <= 2;
         }}
       >
+        {readError && <Problem error={readError} />}
         {messages.isPending && <Loading />}
         {messages.error && <Problem error={messages.error} retry={messages.refetch} />}
         {messages.isSuccess && messages.data.length === 0 && <p className="empty">{t.startChat}</p>}
@@ -95,6 +127,7 @@ export default function Chat({ person, myId }: { person: Person; myId: number })
               </div>
             );
           })}
+        <div ref={end} aria-hidden="true" className="h-px shrink-0" />
       </div>
       <form
         className="chat-form"
@@ -104,7 +137,7 @@ export default function Chat({ person, myId }: { person: Person; myId: number })
         }}
       >
         {send.error && <Problem error={send.error} />}
-        <textarea
+        <Textarea
           ref={field}
           value={text}
           rows={2}
@@ -120,14 +153,15 @@ export default function Chat({ person, myId }: { person: Person; myId: number })
             }
           }}
         />
-        <button
-          className="btn primary"
+        <Button
+          size="icon-lg"
+          className="rounded-full"
           aria-label={t.send}
           title={t.send}
           disabled={!text.trim() || send.isPending || !messages.isSuccess}
         >
-          <Send size={19} />
-        </button>
+          <Send className="size-[18px]" />
+        </Button>
       </form>
     </section>
   );

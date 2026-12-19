@@ -1,24 +1,43 @@
 import { useLanguage } from "@/i18n/Language";
-import { LoaderCircle, RotateCw, Undo2 } from "lucide-react";
+import { Skeleton } from "./ui/skeleton";
+import { RotateCw, Undo2 } from "lucide-react";
 import { useState } from "react";
-import { useSave } from "@/lib/api";
+import { Avatar as Photo, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { useImageSrc, useSave } from "@/lib/api";
 import type { Person } from "@/lib/types";
 
 export function Brand() {
   return (
-    <div className="brand">
-      <i>S</i>
-      <span>SkillLink</span>
-    </div>
+    <span className="brand">
+      <span className="brand-mark" aria-hidden="true" />
+      SkillLink
+    </span>
   );
 }
 
-export function Loading() {
+export function Loading({ card = false }: { card?: boolean }) {
   const { t } = useLanguage();
   return (
-    <div className="loading" role="status">
-      <LoaderCircle size={20} />
-      {t.loading}
+    <div
+      role="status"
+      className={card ? "rounded-xl border bg-card p-5" : "w-full max-w-3xl py-4 mx-auto"}
+    >
+      <span className="sr-only">{t.loading}</span>
+      <div className="flex items-center gap-3">
+        <Skeleton className="size-11 shrink-0 rounded-full" />
+        <div className="flex-1 space-y-2">
+          <Skeleton className="h-3.5 w-2/5" />
+          <Skeleton className="h-3 w-1/4" />
+        </div>
+      </div>
+      {card && (
+        <div className="mt-5 space-y-2.5">
+          <Skeleton className="h-3 w-full" />
+          <Skeleton className="h-3 w-4/5" />
+          <Skeleton className="mt-5 h-8 w-1/3" />
+        </div>
+      )}
     </div>
   );
 }
@@ -60,9 +79,16 @@ export function RemoveButton({ path, body, className, label, action, children }:
 
   if (!confirming) {
     return (
-      <button type="button" className={className} aria-label={label} onClick={() => setConfirming(true)}>
+      <Button
+        type="button"
+        variant={children ? "ghost" : "outline"}
+        size={children ? "icon-sm" : "default"}
+        className={className}
+        aria-label={label}
+        onClick={() => setConfirming(true)}
+      >
         {children ?? label}
-      </button>
+      </Button>
     );
   }
 
@@ -78,7 +104,9 @@ export function RemoveButton({ path, body, className, label, action, children }:
         if (!event.currentTarget.contains(event.relatedTarget)) cancel();
       }}
     >
-      <button
+      <Button
+        variant="ghost"
+        size="icon-sm"
         type="button"
         autoFocus
         title={t.keep}
@@ -87,8 +115,10 @@ export function RemoveButton({ path, body, className, label, action, children }:
         disabled={save.isPending}
       >
         <Undo2 size={16} />
-      </button>
-      <button
+      </Button>
+      <Button
+        variant="destructive"
+        size="sm"
         type="button"
         className="confirm-remove"
         disabled={save.isPending}
@@ -96,31 +126,27 @@ export function RemoveButton({ path, body, className, label, action, children }:
         onClick={() => save.mutate({ path, body, method: "DELETE" })}
       >
         {action}
-      </button>
+      </Button>
       {save.error && <Problem error={save.error} />}
     </span>
   );
 }
 
+// Барои ҳисобҳои намунавӣ аксҳои маҳаллӣ дорем. Акси интихобкардаи корбар аввал меояд.
 export function Avatar({ user, size = 44 }: { user: Person; size?: number }) {
-  const [failed, setFailed] = useState("");
+  const demo = user.id <= 5 ? "/people/" + user.id + ".webp" : "";
+  const photo = useImageSrc(user.avatarUrl || demo);
+
   return (
-    <span
-      className={"avatar tone" + (user.id % 5)}
-      style={{ width: size, height: size, fontSize: size * 0.36 }}
-    >
-      {user.avatarUrl && user.avatarUrl !== failed ? (
-        // Произвольные внешние ссылки загружаются только в браузере.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={user.avatarUrl}
-          alt=""
-          referrerPolicy="no-referrer"
-          onError={() => setFailed(user.avatarUrl)}
-        />
-      ) : (
-        user.firstName[0] + user.lastName[0]
-      )}
-    </span>
+    <Photo aria-hidden="true" style={{ width: size, height: size }}>
+      {photo && <AvatarImage alt="" src={photo} className="object-cover" referrerPolicy="no-referrer" />}
+      <AvatarFallback
+        className="bg-blue-100 font-semibold tracking-tight text-blue-800"
+        style={{ fontSize: size * 0.35 }}
+      >
+        {user.firstName[0]}
+        {user.lastName[0]}
+      </AvatarFallback>
+    </Photo>
   );
 }

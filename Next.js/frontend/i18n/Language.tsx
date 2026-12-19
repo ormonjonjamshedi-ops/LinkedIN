@@ -1,7 +1,8 @@
 "use client";
 
 import { createContext, useContext, useEffect, useSyncExternalStore } from "react";
-import { ChevronDown, Globe } from "lucide-react";
+import { Globe } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import ru from "./ru.json";
 import en from "./en.json";
 import tj from "./tj.json";
@@ -128,16 +129,18 @@ export function LanguageSwitcher() {
   }
 
   return (
-    <div className="language-select">
-      <Globe size={16} aria-hidden="true" />
-      <select aria-label={t.language} value={language} onChange={(event) => choose(event.target.value)}>
+    <Select value={language} onValueChange={choose}>
+      <SelectTrigger aria-label={t.language} className="language-select">
+        <Globe aria-hidden="true" />
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent position="popper" align="end" sideOffset={6}>
         {languages.map((code) => (
-          <option key={code} value={code} lang={code === "tj" ? "tg" : code}>
+          <SelectItem key={code} value={code} lang={code === "tj" ? "tg" : code}>
             {names[code]}
-          </option>
+          </SelectItem>
         ))}
-      </select>
-      <ChevronDown size={15} aria-hidden="true" />
-    </div>
+      </SelectContent>
+    </Select>
   );
 }

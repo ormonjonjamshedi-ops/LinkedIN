@@ -3,6 +3,7 @@ const path = require("node:path");
 
 const folder = process.env.DATA_DIR || path.join(__dirname, "../../data");
 const seed = path.join(__dirname, "../../seed");
+const counter = path.join(folder, ".last-id");
 
 // Танҳо дар оғози аввал маълумоти намунавиро нусха мегирем.
 function prepareData() {
@@ -12,6 +13,21 @@ function prepareData() {
     if (name.endsWith(".json") && !fs.existsSync(file)) {
       fs.copyFileSync(path.join(seed, name), file);
     }
+  }
+
+  // Дар нусхаи пешина ҳисобкунак набуд. ID-и сабтҳои мавҷударо нигоҳ медорем.
+  if (!fs.existsSync(counter)) {
+    let last = 0;
+    for (const name of fs.readdirSync(seed)) {
+      if (!name.endsWith(".json")) continue;
+      for (const row of readData(name.slice(0, -5))) {
+        last = Math.max(last, row.id);
+        for (const item of [...(row.experience || []), ...(row.education || [])]) {
+          last = Math.max(last, item.id);
+        }
+      }
+    }
+    fs.writeFileSync(counter, String(last));
   }
 
   if (!process.env.JWT_SECRET) {
@@ -25,12 +41,22 @@ function prepareData() {
 }
 
 function nextId(rows) {
-  return Math.max(0, ...rows.map((row) => row.id)) + 1;
+  // Ҳазфи сабт ҳисобкунакро ба қафо намегардонад.
+  let last = Number(fs.readFileSync(counter, "utf8"));
+  for (const row of rows) last = Math.max(last, row.id);
+  const id = last + 1;
+  if (!Number.isSafeInteger(id)) throw new Error("Invalid ID counter");
+  fs.writeFileSync(counter + ".tmp", String(id));
+  fs.renameSync(counter + ".tmp", counter);
+  return id;
 }
 
-// Имя файла задаёт контроллер. Используем только константы из кода.
-function readData(name) {
-  return JSON.parse(fs.readFileSync(path.join(folder, name + ".json"), "utf8"));
+// Номи файлро танҳо аз код мегирем. Ҳар файл рӯйхати сабтҳост.
+function readData(name, directory = folder) {
+  const file = path.join(directory, name + ".json");
+  const rows = JSON.parse(fs.readFileSync(file, "utf8"));
+  if (!Array.isArray(rows)) throw new Error(name + ".json: expected an array");
+  return rows;
 }
 
 function writeData(name, rows) {
@@ -39,4 +65,4 @@ function writeData(name, rows) {
   fs.renameSync(file + ".tmp", file);
 }
 
-module.exports = { prepareData, readData, writeData, nextId };
+module.exports = { folder, prepareData, readData, writeData, nextId };

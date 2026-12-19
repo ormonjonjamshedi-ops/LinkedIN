@@ -1,5 +1,6 @@
 const router = require("express").Router();
 const { readData, writeData, nextId } = require("../utils/db");
+const { imageForm, saveImages, removeImage } = require("../utils/images");
 const { text, validUrl, userCard } = require("../utils/fields");
 
 router.get("/search", (req, res) => {
@@ -41,8 +42,78 @@ router.get("/:id", (req, res) => {
         );
   const { email, passwordHash, ...profile } = user;
   const connectionsCount = links.filter((row) => row.status === "accepted").length;
-  res.json({ ...profile, connectionsCount, connection: connection || null });
+  const followers = readData("follows").filter((item) => item.targetId === user.id);
+  const votes = readData("endorsements").filter((item) => item.targetId === user.id);
+  const endorsements = user.skills.map((skill) => {
+    const matching = votes.filter((item) => item.skill === skill);
+    return {
+      skill,
+      count: matching.length,
+      endorsedByMe: matching.some((item) => item.userId === req.userId),
+    };
+  });
+  res.json({
+    ...profile,
+    connectionsCount,
+    connection: connection || null,
+    followersCount: followers.length,
+    followedByMe: followers.some((item) => item.userId === req.userId),
+    endorsements,
+  });
 });
+
+// Обуна ва тасдиқи малака ба рӯйхати тамосҳо таъсир намерасонанд.
+function otherProfile(req, res, next) {
+  req.target = readData("users").find((user) => user.id === Number(req.params.id));
+  if (!req.target) return res.status(404).json({ message: "Профиль не найден" });
+  if (req.target.id === req.userId) {
+    return res.status(400).json({ message: "Выберите другого пользователя" });
+  }
+  next();
+}
+
+function follow(req, res) {
+  const targetId = req.target.id;
+  const rows = readData("follows");
+  const mine = rows.find((item) => item.userId === req.userId && item.targetId === targetId);
+  if (req.method === "DELETE") {
+    writeData(
+      "follows",
+      rows.filter((item) => item !== mine),
+    );
+  } else if (!mine) {
+    rows.push({ id: nextId(rows), userId: req.userId, targetId });
+    writeData("follows", rows);
+  }
+  res.status(204).end();
+}
+
+function endorse(req, res) {
+  const skill = text(req.body?.skill);
+  if (!req.target.skills.includes(skill)) return res.status(404).json({ message: "Навык не найден" });
+  const targetId = req.target.id;
+  const rows = readData("endorsements");
+  const mine = rows.find(
+    (item) => item.userId === req.userId && item.targetId === targetId && item.skill === skill,
+  );
+  if (req.method === "DELETE") {
+    writeData(
+      "endorsements",
+      rows.filter((item) => item !== mine),
+    );
+  } else if (!mine) {
+    rows.push({ id: nextId(rows), userId: req.userId, targetId, skill });
+    writeData("endorsements", rows);
+  }
+  res.status(204).end();
+}
+
+router.put("/:id/follow", otherProfile, follow);
+router.delete("/:id/follow", otherProfile, follow);
+router.put("/:id/endorse", otherProfile, endorse);
+router.delete("/:id/endorse", otherProfile, endorse);
+
+router.put("/me", imageForm("avatarUrl", "coverUrl"));
 
 // ID-ро аз токен мегирем. Корбар фақат профили худашро иваз мекунад.
 router.use("/me", (req, res, next) => {
@@ -53,6 +124,7 @@ router.use("/me", (req, res, next) => {
 
 router.put("/me", (req, res) => {
   const user = req.profile;
+  const { avatarUrl, coverUrl } = user;
   const fields = ["firstName", "lastName", "headline", "location", "about", "avatarUrl", "coverUrl"];
   for (const key of fields) {
     if (req.body?.[key] === undefined) continue;
@@ -62,10 +134,16 @@ router.put("/me", (req, res) => {
   if (!user.firstName || !user.lastName || !user.headline) {
     return res.status(400).json({ message: "Укажите имя, фамилию и специализацию" });
   }
-  if ((user.avatarUrl && !validUrl(user.avatarUrl)) || (user.coverUrl && !validUrl(user.coverUrl))) {
+  if (
+    (user.avatarUrl && user.avatarUrl !== avatarUrl && !validUrl(user.avatarUrl)) ||
+    (user.coverUrl && user.coverUrl !== coverUrl && !validUrl(user.coverUrl))
+  ) {
     return res.status(400).json({ message: "Нужна ссылка http или https" });
   }
+  saveImages(user, req.images);
   writeData("users", req.users);
+  if (avatarUrl !== user.avatarUrl) removeImage(avatarUrl);
+  if (coverUrl !== user.coverUrl) removeImage(coverUrl);
   const { passwordHash, ...profile } = user;
   res.json(profile);
 });
@@ -125,6 +203,14 @@ function saveEducation(req, res) {
   }
   const list = req.profile.education;
   const entry = { school, specialty, startYear, endYear };
+  const normalize = (value) => value.trim().replace(/\s+/g, " ").toLowerCase();
+  const duplicate = list.some((row) =>
+    row.id !== Number(req.params.id) &&
+    normalize(row.school) === normalize(school) &&
+    normalize(row.specialty) === normalize(specialty) &&
+    row.startYear === startYear && row.endYear === endYear
+  );
+  if (duplicate) return res.status(400).json({ message: "Такая запись об образовании уже есть" });
   if (req.params.id) {
     const item = list.find((row) => row.id === Number(req.params.id));
     if (!item) return res.status(404).json({ message: "Запись не найдена" });
@@ -168,6 +254,12 @@ router.delete("/me/skills", (req, res) => {
   const skills = req.profile.skills;
   const index = skills.indexOf(text(req.body?.skill));
   if (index === -1) return res.status(404).json({ message: "Навык не найден" });
+  const removed = skills[index];
+  const votes = readData("endorsements");
+  writeData(
+    "endorsements",
+    votes.filter((row) => row.targetId !== req.userId || row.skill !== removed),
+  );
   skills.splice(index, 1);
   writeData("users", req.users);
   res.json({ skills });

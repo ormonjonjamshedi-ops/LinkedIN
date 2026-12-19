@@ -1,8 +1,9 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
-import { tokenKey } from "@/lib/api";
+import { useState } from "react";
+import { ToastProvider } from "@/components/ui/toast";
+import { AuthProvider } from "@/context/AuthContext";
 import { LanguageProvider } from "@/i18n/Language";
 
 export default function Providers({ children }: { children: React.ReactNode }) {
@@ -13,18 +14,13 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       }),
   );
 
-  // Агар ҳисоб дар равзанаи дигар иваз шавад, маълумоти пешинаро намоиш надиҳем.
-  useEffect(() => {
-    function syncAccount(event: StorageEvent) {
-      if (event.key === tokenKey) window.location.replace("/");
-    }
-    window.addEventListener("storage", syncAccount);
-    return () => window.removeEventListener("storage", syncAccount);
-  }, []);
-
   return (
     <LanguageProvider>
-      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      <QueryClientProvider client={client}>
+        <ToastProvider>
+          <AuthProvider>{children}</AuthProvider>
+        </ToastProvider>
+      </QueryClientProvider>
     </LanguageProvider>
   );
 }

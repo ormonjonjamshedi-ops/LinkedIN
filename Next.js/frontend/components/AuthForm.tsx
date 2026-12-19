@@ -3,48 +3,73 @@
 import { useLanguage, LanguageSwitcher } from "@/i18n/Language";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
-import { api, tokenKey } from "@/lib/api";
-import type { Person } from "@/lib/types";
-import { Brand, Problem } from "./Common";
-
-type Session = { token: string; user: Person };
+import { api, ApiError } from "@/lib/api";
+import { useAuth, type LoginResult } from "@/context/AuthContext";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useToast } from "@/components/ui/toast";
+import ThemeSwitch from "./ThemeSwitch";
+import { Brand, Loading, Problem } from "./Common";
 
 export default function AuthForm({ signup = false }: { signup?: boolean }) {
-  const { t } = useLanguage();
+  const { t, errorText } = useLanguage();
   const router = useRouter();
-  const client = useQueryClient();
+  const auth = useAuth();
+  const toast = useToast();
   const [visible, setVisible] = useState(false);
   const login = useMutation({
     mutationFn: (values: object) =>
-      api<Session>(signup ? "/auth/register" : "/auth/login", "POST", values),
-    onSuccess: ({ token, user }) => {
-      localStorage.setItem(tokenKey, token);
-      client.clear();
-      client.setQueryData(["me"], user);
-      router.replace("/profile/" + user.id);
-    },
+      api<LoginResult>(signup ? "/auth/register" : "/auth/login", "POST", values),
+    onError: toast.onError,
+    onSuccess: auth.login,
   });
+
+  useEffect(() => {
+    if (auth.user) router.replace("/feed");
+  }, [auth.user, router]);
+
+  if (auth.error) return <Problem error={auth.error} retry={auth.retry} />;
+  if (auth.loading || auth.user) return <Loading />;
+
+  // Ҳангоми сабти ном сервер номи майдони хатодорро низ бармегардонад.
+  const field = login.error instanceof ApiError ? login.error.field : undefined;
+  function fieldError(name: string) {
+    if (!login.error || name !== field) return null;
+    return (
+      <span role="alert" className="text-sm text-destructive">
+        {errorText(login.error)}
+      </span>
+    );
+  }
 
   return (
     <main className="auth">
       <section className="auth-art">
         <Brand />
-        <div>
+        <div className="auth-copy">
           <h1>
             {t.career}
             <br />
             <em>{t.connect}</em>
           </h1>
-          <p>{t.intro}</p>
         </div>
       </section>
       <section className="auth-content">
-        <LanguageSwitcher />
+        <div className="auth-top">
+          <Brand />
+          <div className="auth-theme">
+            <ThemeSwitch />
+            <LanguageSwitcher />
+          </div>
+        </div>
         <form
           className="form auth-form"
+          onInput={() => {
+            if (login.error) login.reset();
+          }}
           onSubmit={(event) => {
             event.preventDefault();
             login.mutate(Object.fromEntries(new FormData(event.currentTarget)));
@@ -59,16 +84,19 @@ export default function AuthForm({ signup = false }: { signup?: boolean }) {
               <div className="pair">
                 <label>
                   {t.firstName}
-                  <input name="firstName" autoComplete="given-name" required />
+                  <Input name="firstName" autoComplete="given-name" required />
+                  {fieldError("firstName")}
                 </label>
                 <label>
                   {t.lastName}
-                  <input name="lastName" autoComplete="family-name" required />
+                  <Input name="lastName" autoComplete="family-name" required />
+                  {fieldError("lastName")}
                 </label>
               </div>
               <label>
                 {t.headline}
-                <input name="headline" placeholder={t.headlineExample} required />
+                <Input name="headline" placeholder={t.headlineExample} required />
+                {fieldError("headline")}
               </label>
             </>
           )}
@@ -76,7 +104,7 @@ export default function AuthForm({ signup = false }: { signup?: boolean }) {
             {t.email}
             <span className="field">
               <Mail />
-              <input
+              <Input
                 name="email"
                 type="email"
                 autoComplete="email"
@@ -84,12 +112,13 @@ export default function AuthForm({ signup = false }: { signup?: boolean }) {
                 required
               />
             </span>
+            {fieldError("email")}
           </label>
           <label>
             {t.password}
             <span className="field">
               <LockKeyhole />
-              <input
+              <Input
                 name="password"
                 type={visible ? "text" : "password"}
                 placeholder={signup ? t.passwordHint : t.enterPassword}
@@ -105,11 +134,13 @@ export default function AuthForm({ signup = false }: { signup?: boolean }) {
                 {visible ? <EyeOff /> : <Eye />}
               </button>
             </span>
+            {fieldError("password")}
           </label>
-          {login.error && <Problem error={login.error} />}
-          <button className="btn primary" disabled={login.isPending}>
-            {login.isPending ? t.wait : signup ? t.register : t.login} <ArrowRight size={18} />
-          </button>
+          {login.error && !field && <Problem error={login.error} />}
+          <Button className="h-12 w-full text-[15px] font-semibold" disabled={login.isPending}>
+            {login.isPending ? t.wait : signup ? t.register : t.login}{" "}
+            <ArrowRight className="size-[18px]" />
+          </Button>
           <p>
             {signup ? t.hasProfile : t.noProfile}{" "}
             <Link href={signup ? "/login" : "/register"}>{signup ? t.login : t.createAccount}</Link>

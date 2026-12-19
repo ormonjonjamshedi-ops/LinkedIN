@@ -2,16 +2,16 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useMe } from "@/lib/api";
+import { useAuth } from "@/context/AuthContext";
 import { Loading, Problem } from "@/components/Common";
 
 export default function Home() {
   const router = useRouter();
-  const me = useMe();
+  const { user, loading, error, retry } = useAuth();
   useEffect(() => {
-    if (me.isSuccess) router.replace(me.data ? "/profile/" + me.data.id : "/login");
-  }, [me.isSuccess, me.data, router]);
+    if (!loading && !error) router.replace(user ? "/feed" : "/login");
+  }, [user, loading, error, router]);
 
-  if (me.error) return <Problem error={me.error} retry={me.refetch} />;
+  if (error) return <Problem error={error} retry={retry} />;
   return <Loading />;
 }

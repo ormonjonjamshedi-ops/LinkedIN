@@ -4,8 +4,9 @@ const { text, validUrl } = require("../utils/fields");
 
 function jobsForUser(userId) {
   const mine = readData("applications").filter((row) => row.userId === userId);
-  return readData("jobs").map((job) => ({
+  return readData("jobs").map(({ savedBy = [], ...job }) => ({
     ...job,
+    savedByMe: savedBy.includes(userId),
     appliedByMe: mine.some((row) => row.jobId === job.id),
   }));
 }
@@ -20,6 +21,22 @@ router.get("/:id", (req, res) => {
   if (!job) return res.status(404).json({ message: "Вакансия не найдена" });
   res.json(job);
 });
+
+function saveJob(req, res) {
+  const jobs = readData("jobs");
+  const job = jobs.find((item) => item.id === Number(req.params.id));
+  if (!job) return res.status(404).json({ message: "Вакансия не найдена" });
+
+  const ids = new Set(job.savedBy || []);
+  if (req.method === "PUT") ids.add(req.userId);
+  else ids.delete(req.userId);
+  job.savedBy = [...ids];
+  writeData("jobs", jobs);
+  res.json({ savedByMe: ids.has(req.userId) });
+}
+
+router.put("/:id/save", saveJob);
+router.delete("/:id/save", saveJob);
 
 router.post("/:id/apply", (req, res) => {
   const jobId = Number(req.params.id);
