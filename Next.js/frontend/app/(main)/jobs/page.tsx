@@ -47,7 +47,7 @@ export default function JobsPage() {
             value={format || "all"}
             onValueChange={(value) => setFormat(value === "all" ? "" : value)}
           >
-            <SelectTrigger className="bg-white" aria-label={t.format}>
+            <SelectTrigger className="bg-card" aria-label={t.format}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent position="popper">

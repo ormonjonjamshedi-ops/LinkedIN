@@ -2,7 +2,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Bookmark, Repeat2, Heart, MessageCircle, Pencil, Trash2 } from "lucide-react";
 import { useLanguage } from "@/i18n/Language";
-import { imageSrc } from "@/lib/api";
+import { useImageSrc } from "@/lib/api";
 import { usePostAction } from "@/lib/usePostAction";
 import type { Post } from "@/lib/types";
 import { Problem } from "../Common";
@@ -27,6 +27,7 @@ export default function PostCard({ post, myId, openComments = false }: Props) {
   const remove = usePostAction();
   const [confirm, setConfirm] = useState(false);
   const path = "/posts/" + post.id;
+  const photo = useImageSrc(post.imageUrl);
 
   if (editing) {
     return <PostForm user={post.author} post={post} onDone={() => setEditing(false)} />;
@@ -99,15 +100,15 @@ export default function PostCard({ post, myId, openComments = false }: Props) {
       )}
       {remove.error && <Problem error={remove.error} />}
       <p className="post-text">{post.text}</p>
-      {post.imageUrl &&
-        (failedImage === post.imageUrl ? (
+      {post.imageUrl && photo !== "" &&
+        (!photo || failedImage === post.imageUrl ? (
           <p>{t.brokenImage}</p>
         ) : (
           // Внешние фото по ссылке загружаются в браузере.
           // eslint-disable-next-line @next/next/no-img-element
           <img
             className="post-image"
-            src={imageSrc(post.imageUrl)}
+            src={photo}
             alt={t.photo}
             loading="lazy"
             referrerPolicy="no-referrer"

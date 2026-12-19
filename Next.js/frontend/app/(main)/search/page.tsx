@@ -6,7 +6,9 @@ import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { api, useMe } from "@/lib/api";
 import PostCard from "@/components/feed/PostCard";
-import type { Person, Post } from "@/lib/types";
+import type { Person } from "@/lib/types";
+import { Button } from "@/components/ui/button";
+import { usePosts } from "@/lib/usePosts";
 import { Loading, Problem } from "@/components/Common";
 import { SearchResult, Suggestions } from "@/components/People";
 
@@ -21,11 +23,7 @@ export default function SearchPage() {
     enabled: !!q && !!user,
   });
 
-  const posts = useQuery({
-    queryKey: ["posts", "search", q],
-    queryFn: ({ signal }) => api<Post[]>("/posts?" + query, "GET", undefined, signal),
-    enabled: !!q && !!user,
-  });
+  const posts = usePosts("search", "", q);
 
   return (
     <main className="columns">
@@ -49,18 +47,23 @@ export default function SearchPage() {
         {q && user && (
           <>
             <h2>
-              {t.postResults} <span className="count">{posts.data?.length ?? "…"}</span>
+              {t.postResults} <span className="count">{posts.total ?? "…"}</span>
             </h2>
             {posts.isPending && <Loading card />}
             {posts.error && <Problem error={posts.error} retry={posts.refetch} />}
-            {posts.data?.length === 0 && (
+            {posts.total === 0 && (
               <Card>
                 <p>{t.noResults}</p>
               </Card>
             )}
-            {posts.data?.map((post) => (
+            {posts.items.map((post) => (
               <PostCard key={post.id} post={post} myId={user.id} />
             ))}
+            {posts.hasNextPage && (
+              <Button variant="outline" disabled={posts.isFetching} onClick={() => posts.fetchNextPage()}>
+                {t.morePosts}
+              </Button>
+            )}
           </>
         )}
       </div>

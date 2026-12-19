@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import {
   Bookmark,
@@ -23,63 +22,34 @@ import { useLanguage } from "@/i18n/Language";
 import { api, useMe } from "@/lib/api";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import type { Contact, Post, Profile } from "@/lib/types";
+import type { Profile } from "@/lib/types";
+import { usePosts } from "@/lib/usePosts";
 
 export default function FeedPage() {
   const { t } = useLanguage();
   const me = useMe();
-  const postId = useSearchParams().get("post");
+  const router = useRouter();
+  const params = useSearchParams();
+  const postId = params.get("post") || "";
   const tabs = ["allPosts", "myNetwork", "following", "popular", "myPosts", "bookmarks"] as const;
-  const [tab, setTab] = useState<(typeof tabs)[number]>("allPosts");
-  const [limit, setLimit] = useState(5);
-  const posts = useQuery({
-    queryKey: ["posts", me.data?.id],
-    queryFn: () => api<Post[]>("/posts"),
-    enabled: !!me.data,
-    staleTime: 0,
-    refetchInterval: 15000,
-  });
-  const contacts = useQuery({
-    queryKey: ["contacts"],
-    queryFn: () => api<Contact[]>("/connections"),
-    enabled: !!me.data && tab === "myNetwork",
-    staleTime: 0,
-  });
+  const tab = postId ? "allPosts" : tabs.find((key) => key === params.get("tab")) || "allPosts";
+  const posts = usePosts(tab, postId);
+
+  function showTab(key: string) {
+    router.replace(key === "allPosts" ? "/feed" : "/feed?tab=" + key, { scroll: false });
+  }
 
   const profile = useQuery({
-    queryKey: ["profile", me.data?.id],
+    queryKey: ["profile", String(me.data?.id)],
     queryFn: () => api<Profile>("/users/" + me.data?.id),
     enabled: !!me.data,
   });
   const user = me.data;
   if (!user) return <Loading />;
-  const all = posts.data || [];
-  const originals = all.filter((post) => !post.sharedBy);
-  let visible = all;
-  if (postId) {
-    visible = originals.filter((post) => post.id === Number(postId));
-  } else if (tab === "bookmarks") {
-    visible = originals.filter((post) => post.bookmarkedByMe);
-  } else if (tab === "following") {
-    visible = all.filter((post) => post.following);
-  } else if (tab === "myPosts") {
-    visible = all.filter((post) => (post.sharedBy || post.author).id === user.id);
-  } else if (tab === "myNetwork") {
-    visible = visible.filter((post) =>
-      contacts.data?.some((person) => person.id === (post.sharedBy || post.author).id),
-    );
-  } else if (tab === "popular") {
-    visible = originals.sort((a, b) => b.likesCount - a.likesCount);
-  }
-
   let empty = t.noPosts;
   if (postId) empty = t.missingPost;
   else if (tab === "bookmarks") empty = t.noBookmarks;
   else if (tab === "following") empty = t.noFollowing;
-  const network = !postId && tab === "myNetwork";
-  const loading = posts.isPending || (network && contacts.isPending);
-  const error = posts.error || (network && contacts.error);
-
   return (
     <main className="columns">
       <div className="stack feed">
@@ -108,23 +78,10 @@ export default function FeedPage() {
                 </Button>
               </div>
             </section>
-            <PostForm
-              user={user}
-              onDone={() => {
-                setTab("allPosts");
-                setLimit(5);
-              }}
-            />
+            <PostForm user={user} onDone={() => showTab("allPosts")} />
             <div className="feed-tabs" role="group" aria-label={t.feed}>
               {tabs.map((key) => (
-                <button
-                  key={key}
-                  aria-pressed={tab === key}
-                  onClick={() => {
-                    setTab(key);
-                    setLimit(5);
-                  }}
-                >
+                <button key={key} aria-pressed={tab === key} onClick={() => showTab(key)}>
                   {key === "bookmarks" && <Bookmark size={15} className="mr-1 inline" />}
                   {t[key]}
                 </button>
@@ -132,14 +89,14 @@ export default function FeedPage() {
             </div>
           </>
         )}
-        {loading && <Loading card />}
-        {error && <Problem error={error} retry={posts.error ? posts.refetch : contacts.refetch} />}
-        {!loading && !error && !visible.length && (
+        {posts.isPending && <Loading card />}
+        {posts.error && <Problem error={posts.error} retry={posts.refetch} />}
+        {posts.isSuccess && !posts.items.length && (
           <Card>
             <p>{empty}</p>
           </Card>
         )}
-        {visible.slice(0, limit).map((post) => (
+        {posts.items.map((post) => (
           <PostCard
             key={(postId || "feed") + "-" + post.id + "-" + (post.sharedBy?.id || 0)}
             post={post}
@@ -147,8 +104,8 @@ export default function FeedPage() {
             openComments={!!postId}
           />
         ))}
-        {visible.length > limit && (
-          <Button variant="outline" onClick={() => setLimit(limit + 5)}>
+        {posts.hasNextPage && (
+          <Button variant="outline" disabled={posts.isFetching} onClick={() => posts.fetchNextPage()}>
             {t.morePosts}
           </Button>
         )}
@@ -174,17 +131,8 @@ export default function FeedPage() {
               <b>{profile.data?.connectionsCount ?? "—"}</b>
               <span>{t.feedContacts}</span>
             </Link>
-            <button
-              onClick={() => {
-                setTab("myPosts");
-                setLimit(5);
-              }}
-            >
-              <b>
-                {posts.data
-                  ? all.filter((post) => (post.sharedBy || post.author).id === user.id).length
-                  : "—"}
-              </b>
+            <button onClick={() => showTab("myPosts")}>
+              <b>{posts.published ?? "—"}</b>
               <span>{t.feedPublished}</span>
             </button>
           </div>

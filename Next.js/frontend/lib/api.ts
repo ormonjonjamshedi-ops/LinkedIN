@@ -6,9 +6,26 @@ import type { Person } from "./types";
 const baseUrl = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api").replace(/\/+$/, "");
 export const tokenKey = "skilllink-token";
 
-// Аксҳои навро сервер медиҳад. Аксҳои пешина бо ҳамон суроға мемонанд.
-export function imageSrc(value: string) {
-  return value.startsWith("/uploads/") ? baseUrl + value : value;
+// Токенро танҳо ба сервери худамон мефиристем. Аксҳои намунавӣ бетағйир мемонанд.
+export function useImageSrc(value = "") {
+  const uploaded = value.startsWith("/uploads/");
+  const photo = useQuery({
+    queryKey: ["photo", value],
+    enabled: uploaded,
+    staleTime: Infinity,
+    gcTime: 60000,
+    queryFn: async ({ signal }) => {
+      const file = await api<Blob>(value, "GET", undefined, signal);
+      return new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
+      });
+    },
+  });
+  if (!uploaded) return value;
+  return photo.isError ? null : photo.data || "";
 }
 
 export class ApiError extends Error {
@@ -45,6 +62,7 @@ export async function api<T>(
   });
 
   if (response.status === 204) return undefined as T;
+  if (response.ok && path.startsWith("/uploads/")) return (await response.blob()) as T;
   if (response.status === 401 && path !== "/auth/login" && token === localStorage.getItem(tokenKey)) {
     localStorage.removeItem(tokenKey);
     window.location.replace("/login");
@@ -74,7 +92,18 @@ export function useSave(onSaved?: () => void) {
     onError: toast.onError,
     onSuccess: async (_, action) => {
       toast.show(action.success || t.changesSaved);
-      await client.invalidateQueries();
+      const section = action.path.split("/")[1];
+      let keys = ["profile"];
+      if (section === "jobs") keys = ["jobs"];
+      if (section === "notifications") keys = ["notifications"];
+      if (section === "connections") {
+        keys = ["requests", "contacts", "suggestions", "profile", "conversations", "posts"];
+      }
+      if (action.path === "/users/me") {
+        keys = ["me", "profile", "search", "posts", "comments"];
+      }
+      if (action.path.endsWith("/follow")) keys = ["profile", "posts"];
+      await Promise.all(keys.map((key) => client.invalidateQueries({ queryKey: [key] })));
       onSaved?.();
     },
   });

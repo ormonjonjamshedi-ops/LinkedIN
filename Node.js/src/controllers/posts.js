@@ -1,9 +1,10 @@
 const { readData, writeData, nextId } = require("../utils/db");
 const { text, validUrl, userCard } = require("../utils/fields");
 const { saveImages, removeImage } = require("../utils/images");
+const { contactsFor } = require("../utils/contacts");
 const createNotification = require("../utils/createNotification");
 
-function postCard(post, userId, users, comments) {
+function postCard(post, userId, users, commentsCount) {
   const { likes, bookmarks = [], reposts = [], ...fields } = post;
   const author = users.find((user) => user.id === post.authorId);
   return {
@@ -14,39 +15,70 @@ function postCard(post, userId, users, comments) {
     repostsCount: reposts.length,
     likesCount: likes.length,
     likedByMe: likes.includes(userId),
-    commentsCount: comments.filter((item) => item.postId === post.id).length,
+    commentsCount,
   };
 }
 
 function getPosts(req, res) {
-  const users = readData("users");
-  const comments = readData("comments");
+  const { tab, post: postId, limit, offset = 0 } = req.query;
   const query = text(req.query.q).toLowerCase();
+  const users = readData("users");
   const follows = readData("follows").filter((row) => row.userId === req.userId);
   const following = new Set(follows.map((row) => row.targetId));
+  const contacts = tab === "myNetwork" ? contactsFor(req.userId).map((user) => user.id) : [];
   const feed = [];
+  let published = 0;
 
   for (const post of readData("posts")) {
+    if (post.authorId === req.userId) published++;
+    if (post.reposts?.some((row) => row.userId === req.userId)) published++;
+    if (postId && post.id !== Number(postId)) continue;
     if (query && !post.text.toLowerCase().includes(query)) continue;
-    const card = postCard(post, req.userId, users, comments);
-    feed.push({ ...card, following: following.has(post.authorId) });
+    if (tab === "bookmarks" && !post.bookmarks?.includes(req.userId)) continue;
 
-    // Дар ҷустуҷӯ ҳар матн танҳо як бор нишон дода мешавад.
-    if (query) continue;
+    feed.push({ post, by: post.authorId, date: post.createdAt });
+    if (query || postId || tab === "bookmarks" || tab === "popular") continue;
     for (const share of post.reposts || []) {
-      const person = users.find((user) => user.id === share.userId);
-      if (!person) continue;
-      feed.push({
-        ...card,
-        sharedBy: userCard(person),
-        sharedAt: share.createdAt,
-        following: following.has(share.userId),
-      });
+      feed.push({ post, by: share.userId, date: share.createdAt, shared: true });
     }
   }
 
-  feed.sort((a, b) => (b.sharedAt || b.createdAt).localeCompare(a.sharedAt || a.createdAt) || b.id - a.id);
-  res.json(feed);
+  const visible = feed.filter(({ by }) => {
+    if (tab === "myPosts") return by === req.userId;
+    if (tab === "following") return following.has(by);
+    if (tab === "myNetwork") return contacts.includes(by);
+    return true;
+  });
+  visible.sort((a, b) => {
+    if (tab === "popular" && a.post.likes.length !== b.post.likes.length) {
+      return b.post.likes.length - a.post.likes.length;
+    }
+    return b.date.localeCompare(a.date) || b.post.id - a.post.id;
+  });
+
+  // Бе limit ҷавоби пешинаи API мемонад. Сайт ҳар дафъа 5 пост мегирад.
+  const start = Number(offset);
+  const size = Number(limit);
+  if (limit !== undefined && (!Number.isInteger(size) || size < 1 || size > 50 ||
+      !Number.isSafeInteger(start) || start < 0)) {
+    return res.status(400).json({ message: "Проверьте параметры страницы" });
+  }
+  const page = limit === undefined ? visible : visible.slice(start, start + size);
+  const counts = new Map();
+  for (const { postId } of readData("comments")) {
+    counts.set(postId, (counts.get(postId) || 0) + 1);
+  }
+  const items = page.map(({ post, by, date, shared }) => {
+    const card = postCard(post, req.userId, users, counts.get(post.id) || 0);
+    card.following = following.has(by);
+    if (shared) {
+      card.sharedBy = userCard(users.find((user) => user.id === by));
+      card.sharedAt = date;
+    }
+    return card;
+  });
+  if (limit === undefined) return res.json(items);
+  res.json({ items, total: visible.length, published });
 }
 
 // Один поиск для всех действий с публикацией.
@@ -89,7 +121,8 @@ function save(req, res) {
   if (!req.post) posts.push(post);
   writeData("posts", posts);
   if (oldImage !== post.imageUrl) removeImage(oldImage);
-  res.status(req.post ? 200 : 201).json(postCard(post, req.userId, [req.user], readData("comments")));
+  const count = readData("comments").filter((row) => row.postId === post.id).length;
+  res.status(req.post ? 200 : 201).json(postCard(post, req.userId, [req.user], count));
 }
 
 function deletePost(req, res) {

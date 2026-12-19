@@ -26,7 +26,7 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { api } from "@/lib/api";
-import type { Contact, Person } from "@/lib/types";
+import type { Contact, Conversation, Person } from "@/lib/types";
 import { useAuth } from "@/context/AuthContext";
 import { Avatar, Brand } from "@/components/Common";
 import ThemeSwitch from "@/components/ThemeSwitch";
@@ -69,12 +69,18 @@ export function Header({ user, notifications }: HeaderProps) {
     refetchInterval: 4000,
   });
 
+  const conversations = useQuery({
+    queryKey: ["conversations", user.id],
+    queryFn: ({ signal }) => api<Conversation[]>("/conversations", "GET", undefined, signal),
+    refetchInterval: 4000,
+  });
+  const unread = conversations.data?.reduce((sum, row) => sum + row.unreadCount, 0);
   const profile = "/profile/" + user.id;
   const links = [
     { href: "/feed", name: t.feed, icon: House },
     { href: profile, name: t.myProfile, icon: UserRound },
     { href: "/network", name: t.network, icon: Users, count: requests.data?.length },
-    { href: "/messages", name: t.messages, icon: MessageSquare },
+    { href: "/messages", name: t.messages, icon: MessageSquare, count: unread },
     { href: "/jobs", name: t.jobs, icon: BriefcaseBusiness },
   ].map((item) => ({
     ...item,

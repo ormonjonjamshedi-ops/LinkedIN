@@ -23,17 +23,17 @@ app.use(cors({
 
 app.use(express.json({ limit: "100kb" }));
 
-// Ба браузер танҳо аксҳои боршуда дастрасанд.
+app.use("/api/auth", require("./src/routes/auth"));
+app.use("/api", auth);
+
+// Аксҳои боршуда ҳам танҳо пас аз воридшавӣ кушода мешаванд.
 app.use("/api/uploads", express.static(uploads, {
   index: false,
-  setHeaders: (res) => res.setHeader("X-Content-Type-Options", "nosniff"),
+  setHeaders: (res) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Cache-Control", "private, no-store");
+  },
 }));
-
-// Auth
-app.use("/api/auth", require("./src/routes/auth"));
-
-// Middleware
-app.use("/api", auth);
 
 // Dev 1
 app.use("/api/users", require("./src/routes/users"));

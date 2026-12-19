@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Send } from "lucide-react";
 import { api } from "@/lib/api";
-import { usePostAction } from "@/lib/usePostAction";
+import { usePostAction, updatePost } from "@/lib/usePostAction";
 import type { PostComment } from "@/lib/types";
 import { useLanguage } from "@/i18n/Language";
 import { Avatar, Loading, Problem } from "../Common";
@@ -13,14 +13,21 @@ import { Input } from "../ui/input";
 
 export default function Comments({ postId }: { postId: number }) {
   const { t } = useLanguage();
+  const client = useQueryClient();
   const [text, setText] = useState("");
   const path = "/posts/" + postId + "/comments";
   const comments = useQuery({
     queryKey: ["comments", path],
-    queryFn: () => api<PostComment[]>(path),
+    queryFn: ({ signal }) => api<PostComment[]>(path, "GET", undefined, signal),
     staleTime: 0,
+    refetchInterval: 4000,
   });
   const send = usePostAction(() => setText(""));
+  const commentsCount = comments.data?.length;
+  useEffect(() => {
+    if (commentsCount === undefined) return;
+    updatePost(client, postId, { commentsCount });
+  }, [client, postId, commentsCount]);
 
   return (
     <section className="post-comments" aria-label={t.comments}>

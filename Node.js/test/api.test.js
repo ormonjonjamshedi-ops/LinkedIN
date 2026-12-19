@@ -161,6 +161,11 @@ test("Education edits update only the selected entry in the owner's profile", as
   await request(first, "POST", path, 400, { ...school, startYear: 2030 });
   const item = await request(first, "POST", path, 201, school);
   const url = path + "/" + item.id;
+  await request(first, "POST", path, 400, { ...school, school: " b ", specialty: "it" });
+  await request(first, "PUT", url, 200, school);
+  const other = await request(first, "POST", path, 201, { ...school, endYear: 2025 });
+  await request(first, "PUT", path + "/" + other.id, 400, school);
+  await request(first, "DELETE", path + "/" + other.id, 204);
   const edit = { school: "C", specialty: "Design", startYear: "2025", endYear: "2026" };
   await request(second, "PUT", url, 404, edit);
   await request(first, "PUT", url, 400, { ...edit, endYear: "2023" });
@@ -371,8 +376,10 @@ function photo() {
   return new File([png], "photo.png", { type: "image/png" });
 }
 
-async function getImage(url) {
-  return fetch("http://127.0.0.1:" + server.address().port + "/api" + url);
+async function getImage(url, token = first) {
+  return fetch("http://127.0.0.1:" + server.address().port + "/api" + url, {
+    headers: token ? { Authorization: "Bearer " + token } : {},
+  });
 }
 
 test("Profile photos persist across text edits and are removed only when requested", async () => {
@@ -383,7 +390,8 @@ test("Profile photos persist across text edits and are removed only when request
   const result = await request(first, "PUT", "/users/me", 200, form);
   assert.notEqual(result.coverUrl, result.avatarUrl);
   prepareData();
-  const image = await getImage(result.avatarUrl);
+  assert.equal((await getImage(result.avatarUrl, "")).status, 401);
+  const image = await getImage(result.avatarUrl, second);
   assert.equal(image.status, 200);
   assert.equal(image.headers.get("content-type"), "image/png");
   assert.deepEqual(Buffer.from(await image.arrayBuffer()), png);
@@ -431,6 +439,47 @@ test("Post images can be uploaded, replaced and removed by the post author", asy
   assert.notEqual((await getImage(last.imageUrl)).status, 200);
 });
 
+test("Deleting a post never redirects the old link to a new post", async () => {
+  const old = await request(first, "POST", "/posts", 201, { text: "Old" });
+  await request(first, "DELETE", "/posts/" + old.id, 204);
+  prepareData();
+  const fresh = await request(first, "POST", "/posts", 201, { text: "New" });
+  assert.ok(fresh.id > old.id);
+  const missing = await request(first, "GET", "/posts?limit=5&post=" + old.id, 200);
+  assert.deepEqual(missing.items, []);
+  await request(first, "DELETE", "/posts/" + fresh.id, 204);
+});
+
+test("Feed filters run before pagination and retain sharing and privacy rules", async () => {
+  const all = await request(first, "GET", "/posts", 200);
+  const one = await request(first, "GET", "/posts?limit=5", 200);
+  const two = await request(first, "GET", "/posts?limit=5&offset=5", 200);
+  assert.equal(one.total, all.length);
+  assert.deepEqual([...one.items, ...two.items], all.slice(0, 10));
+  for (const query of ["limit=0", "limit=100", "limit=1&offset=-1"]) {
+    await request(first, "GET", "/posts?" + query, 400);
+  }
+  const post = await request(second, "POST", "/posts", 201, { text: "PageTest" });
+  const path = "/posts/" + post.id;
+  await request(first, "PUT", path + "/bookmark", 200);
+  await request(first, "PUT", path + "/repost", 200);
+  const page = (tab, user = first) => request(user, "GET", "/posts?limit=5&tab=" + tab, 200);
+  const mine = await page("myPosts");
+  assert.equal(mine.published, mine.total);
+  assert.equal(mine.items[0].sharedBy.id, 1);
+  assert.equal((await page("bookmarks")).items[0].id, post.id);
+  assert.ok(!(await page("bookmarks", second)).items.some((item) => item.id === post.id));
+  assert.equal((await page("search&q=pagetest")).total, 1);
+  assert.equal((await page("allPosts&post=" + post.id)).total, 1);
+  const popular = await page("popular");
+  assert.ok(popular.items.every((item, index, list) =>
+    !item.sharedBy && (!index || item.likesCount <= list[index - 1].likesCount)));
+  await request(first, "PUT", "/users/2/follow", 204);
+  assert.ok((await page("following")).items.every((item) => item.following));
+  await request(first, "DELETE", "/users/2/follow", 204);
+  await request(second, "DELETE", path, 204);
+});
+
 test("Reject invalid and oversized photos before writing files", async () => {
   const directory = path.join(folder, "uploads");
   const files = () => fs.existsSync(directory) ? fs.readdirSync(directory) : [];
@@ -445,4 +494,10 @@ test("Reject invalid and oversized photos before writing files", async () => {
   emptyPost.set("imageUrl", photo());
   await request(first, "POST", "/posts", 400, emptyPost);
   assert.deepEqual(files(), before);
+});
+
+test("Repeated failed sign-ins have a retry delay", async () => {
+  const invalid = { email: "missing@example.org", password: "incorrect" };
+  for (let i = 0; i < 10; i++) await request("", "POST", "/auth/login", 401, invalid);
+  await request("", "POST", "/auth/login", 429, invalid);
 });

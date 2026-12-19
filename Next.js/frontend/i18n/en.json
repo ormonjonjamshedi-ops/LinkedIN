@@ -130,6 +130,10 @@
   "send": "Send",
   "you": "You",
   "errors": {
+    "Такая запись об образовании уже есть": "This education entry already exists.",
+    "Некорректный номер сообщения": "Invalid message ID.",
+    "Проверьте параметры страницы": "Check the page size and starting position.",
+    "Слишком много попыток входа": "Too many sign-in attempts. Try again in a minute.",
     "Чат доступен только для подтверждённых контактов": "Only confirmed connections can chat.",
     "Введите сообщение от 1 до 2000 символов": "Enter a message between 1 and 2,000 characters.",
     "Заполните все поля": "Fill in all fields.",

@@ -20,8 +20,8 @@ export default function MessagesPage() {
     queryKey: ["conversations", me.data?.id],
     queryFn: ({ signal }) => api<Conversation[]>("/conversations", "GET", undefined, signal),
     enabled: !!me.data,
-    refetchInterval: 4000,
-    staleTime: 0,
+    // Header ҳар 4 сония ҳамин рӯйхат ва шумораи паёмҳоро нав мекунад.
+    staleTime: 4000,
   });
 
   const user = me.data;

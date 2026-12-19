@@ -203,6 +203,14 @@ function saveEducation(req, res) {
   }
   const list = req.profile.education;
   const entry = { school, specialty, startYear, endYear };
+  const normalize = (value) => value.trim().replace(/\s+/g, " ").toLowerCase();
+  const duplicate = list.some((row) =>
+    row.id !== Number(req.params.id) &&
+    normalize(row.school) === normalize(school) &&
+    normalize(row.specialty) === normalize(specialty) &&
+    row.startYear === startYear && row.endYear === endYear
+  );
+  if (duplicate) return res.status(400).json({ message: "Такая запись об образовании уже есть" });
   if (req.params.id) {
     const item = list.find((row) => row.id === Number(req.params.id));
     if (!item) return res.status(404).json({ message: "Запись не найдена" });

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ImagePlus, X } from "lucide-react";
 import { useLanguage } from "@/i18n/Language";
-import { imageSrc } from "@/lib/api";
+import { useImageSrc } from "@/lib/api";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 
@@ -19,7 +19,9 @@ const formats = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 export default function ImagePicker({ name, label, value = "", disabled }: Props) {
   const { t } = useLanguage();
   const input = useRef<HTMLInputElement>(null);
-  const [preview, setPreview] = useState(imageSrc(value));
+  const original = useImageSrc(value);
+  const [selected, setPreview] = useState<string | null>(null);
+  const preview = selected ?? original ?? "";
   const [error, setError] = useState<"imageTooLarge" | "imageInvalid" | null>(null);
   const post = name === "imageUrl";
 
@@ -33,7 +35,7 @@ export default function ImagePicker({ name, label, value = "", disabled }: Props
   function select(file: File) {
     if (!formats.includes(file.type) || !file.size || file.size > 5 * 1024 * 1024) {
       if (input.current) input.current.value = "";
-      setPreview(imageSrc(value));
+      setPreview(null);
       setError(file.size > 5 * 1024 * 1024 ? "imageTooLarge" : "imageInvalid");
       return;
     }
@@ -63,7 +65,7 @@ export default function ImagePicker({ name, label, value = "", disabled }: Props
           if (file) select(file);
         }}
       />
-      {value && !preview && <input type="hidden" name={"remove_" + name} value="1" />}
+      {value && selected === "" && <input type="hidden" name={"remove_" + name} value="1" />}
       <div
         className={
           post
@@ -87,7 +89,7 @@ export default function ImagePicker({ name, label, value = "", disabled }: Props
             onError={() => {
               if (preview.startsWith("blob:")) {
                 remove();
-                setPreview(imageSrc(value));
+                setPreview(null);
                 setError("imageInvalid");
               }
             }}

@@ -4,7 +4,7 @@ import { RotateCw, Undo2 } from "lucide-react";
 import { useState } from "react";
 import { Avatar as Photo, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { imageSrc, useSave } from "@/lib/api";
+import { useImageSrc, useSave } from "@/lib/api";
 import type { Person } from "@/lib/types";
 
 export function Brand() {
@@ -135,7 +135,7 @@ export function RemoveButton({ path, body, className, label, action, children }:
 // Барои ҳисобҳои намунавӣ аксҳои маҳаллӣ дорем. Акси интихобкардаи корбар аввал меояд.
 export function Avatar({ user, size = 44 }: { user: Person; size?: number }) {
   const demo = user.id <= 5 ? "/people/" + user.id + ".webp" : "";
-  const photo = imageSrc(user.avatarUrl || demo);
+  const photo = useImageSrc(user.avatarUrl || demo);
 
   return (
     <Photo aria-hidden="true" style={{ width: size, height: size }}>

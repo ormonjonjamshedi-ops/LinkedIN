@@ -17,6 +17,7 @@ export default function Chat({ person, myId }: { person: Person; myId: number })
   const [text, setText] = useState("");
   const client = useQueryClient();
   const history = useRef<HTMLDivElement>(null);
+  const end = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
   const field = useRef<HTMLTextAreaElement>(null);
   const path = "/conversations/" + person.id + "/messages";
@@ -36,9 +37,26 @@ export default function Chat({ person, myId }: { person: Person; myId: number })
   });
 
   useEffect(() => {
-    // Отмечаем только те сообщения, которые уже попали в историю.
     const last = messages.data?.findLast((item) => item.receiverId === myId && !item.read);
-    if (last && !document.hidden) markRead(last.id);
+    if (!last || !end.current) return;
+
+    // Паёмро танҳо вақте хондашуда мекунем, ки охири суҳбат намоён бошад.
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting || document.hidden) return;
+      observer.disconnect();
+      markRead(last.id);
+    });
+    const marker = end.current;
+    function checkVisible() {
+      observer.disconnect();
+      if (!document.hidden) observer.observe(marker);
+    }
+    checkVisible();
+    document.addEventListener("visibilitychange", checkVisible);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", checkVisible);
+    };
   }, [messages.data, messages.dataUpdatedAt, myId, markRead]);
 
   const send = useMutation({
@@ -80,7 +98,7 @@ export default function Chat({ person, myId }: { person: Person; myId: number })
         ref={history}
         onScroll={(event) => {
           const box = event.currentTarget;
-          atBottom.current = box.scrollHeight - box.clientHeight - box.scrollTop < 60;
+          atBottom.current = box.scrollHeight - box.clientHeight - box.scrollTop <= 2;
         }}
       >
         {readError && <Problem error={readError} />}
@@ -109,6 +127,7 @@ export default function Chat({ person, myId }: { person: Person; myId: number })
               </div>
             );
           })}
+        <div ref={end} aria-hidden="true" className="h-px shrink-0" />
       </div>
       <form
         className="chat-form"

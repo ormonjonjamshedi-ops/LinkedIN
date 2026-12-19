@@ -17,7 +17,7 @@ import {
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { api, imageSrc, useMe, useSave } from "@/lib/api";
+import { api, useImageSrc, useMe, useSave } from "@/lib/api";
 import type { Profile } from "@/lib/types";
 import { Avatar, Loading, Problem } from "@/components/Common";
 import { ConnectionActions, Suggestions } from "@/components/People";
@@ -44,6 +44,7 @@ export default function ProfilePage() {
     refetchInterval: 4000,
   });
 
+  const cover = useImageSrc(profile.data?.coverUrl);
   if (profile.isPending) return <Loading card />;
   if (profile.error) return <Problem error={profile.error} retry={profile.refetch} />;
   const person = profile.data;
@@ -57,10 +58,10 @@ export default function ProfilePage() {
           <div
             className="cover"
             style={
-              person.coverUrl
+              cover
                 ? {
                     backgroundImage:
-                      "url(" + JSON.stringify(imageSrc(person.coverUrl)) + "), url(/ascent.webp)",
+                      "url(" + JSON.stringify(cover) + "), url(/ascent.webp)",
                     backgroundPosition: "center, center 53%",
                   }
                 : undefined
