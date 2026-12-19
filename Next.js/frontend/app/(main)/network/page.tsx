@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/card";
 import { useLanguage } from "@/i18n/Language";
 import { useQuery } from "@tanstack/react-query";
 import { api, useMe } from "@/lib/api";
+import { requestsQuery } from "@/lib/queries";
 import type { Contact } from "@/lib/types";
 import { Loading, Problem } from "@/components/Common";
 import { Answer, MessageLink, PersonLink, RemoveContact, Suggestions } from "@/components/People";
@@ -12,8 +13,7 @@ export default function Network() {
   const { t } = useLanguage();
   const me = useMe();
   const requests = useQuery({
-    queryKey: ["requests"],
-    queryFn: () => api<Contact[]>("/connections/requests"),
+    ...requestsQuery(),
     enabled: !!me.data,
   });
   const contacts = useQuery({
