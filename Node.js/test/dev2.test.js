@@ -116,3 +116,27 @@ test("Dev 2 · отметка прочтения не затрагивает н�
   await request(first, "PUT", path, 204, { lastId: msg.id });
   assert.equal((await request(first, "GET", "/conversations", 200))[0].unreadCount, 0);
 });
+
+test("Post length validation", async () => {
+  await request(first, "POST", "/posts", 400, {text: "x".repeat(3001)});
+  const post = await request(first, "POST", "/posts", 201, {text: "x".repeat(3000)});
+  await request(first, "DELETE", "/posts/" + post.id, 204);
+});
+
+test("Chat message validation", async () => {
+  const url = "/conversations/2/messages";
+  await request(first, "POST", url, 400, {text: " "});
+  await request(first, "POST", url, 400, {text: "x".repeat(2001)});
+  const msg = await request(first, "POST", url, 201, {text: " Hello "});
+  assert.equal(msg.text, "Hello");
+});
+
+test("Notification privacy", async () => {
+  const post = await request(first, "POST", "/posts", 201, {text: "Privacy test"});
+  const url = "/posts/" + post.id;
+  await request(second, "POST", url + "/like", 200);
+  await request(second, "PUT", "/notifications/read-all", 204);
+  const own = await request(first, "GET", "/notifications", 200);
+  assert.equal(own.items.find(n => n.postId === post.id).read, false);
+  await request(first, "DELETE", url, 204);
+});
