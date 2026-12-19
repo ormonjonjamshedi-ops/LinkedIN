@@ -12,6 +12,7 @@ const { prepareData } = require("./src/utils/db");
 const { uploads } = require("./src/utils/images");
 const auth = require("./src/middleware/authMiddleware");
 const errorHandler = require("./src/middleware/errorHandler");
+const { cloudDatabase, cloudImage } = require("./src/utils/cloudStore");
 
 prepareData();
 
@@ -22,11 +23,13 @@ app.use(cors({
 }));
 
 app.use(express.json({ limit: "100kb" }));
+app.use("/api", cloudDatabase);
 
 app.use("/api/auth", require("./src/routes/auth"));
 app.use("/api", auth);
 
 // Аксҳои боршуда ҳам танҳо пас аз воридшавӣ кушода мешаванд.
+app.get("/api/uploads/:name", cloudImage);
 app.use("/api/uploads", express.static(uploads, {
   index: false,
   setHeaders: (res) => {

@@ -1,5 +1,6 @@
 const fs = require("node:fs");
 const path = require("node:path");
+const cloud = require("./cloudStore");
 
 const folder = process.env.DATA_DIR || path.join(__dirname, "../../data");
 const seed = path.join(__dirname, "../../seed");
@@ -41,6 +42,16 @@ function prepareData() {
 }
 
 function nextId(rows) {
+  const state = cloud.current();
+  if (state) {
+    let last = state.data.lastId;
+    for (const row of rows) last = Math.max(last, row.id);
+    const id = last + 1;
+    if (!Number.isSafeInteger(id)) throw new Error("Invalid ID counter");
+    state.data.lastId = id;
+    state.dirty = true;
+    return id;
+  }
   // Ҳазфи сабт ҳисобкунакро ба қафо намегардонад.
   let last = Number(fs.readFileSync(counter, "utf8"));
   for (const row of rows) last = Math.max(last, row.id);
@@ -53,6 +64,12 @@ function nextId(rows) {
 
 // Номи файлро танҳо аз код мегирем. Ҳар файл рӯйхати сабтҳост.
 function readData(name, directory = folder) {
+  const state = cloud.current();
+  if (state && directory === folder) {
+    const rows = state.data.tables[name];
+    if (!Array.isArray(rows)) throw new Error(name + ": expected an array");
+    return structuredClone(rows);
+  }
   const file = path.join(directory, name + ".json");
   const rows = JSON.parse(fs.readFileSync(file, "utf8"));
   if (!Array.isArray(rows)) throw new Error(name + ".json: expected an array");
@@ -60,6 +77,12 @@ function readData(name, directory = folder) {
 }
 
 function writeData(name, rows) {
+  const state = cloud.current();
+  if (state) {
+    state.data.tables[name] = structuredClone(rows);
+    state.dirty = true;
+    return;
+  }
   const file = path.join(folder, name + ".json");
   fs.writeFileSync(file + ".tmp", JSON.stringify(rows, null, 4));
   fs.renameSync(file + ".tmp", file);

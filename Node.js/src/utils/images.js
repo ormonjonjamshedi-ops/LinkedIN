@@ -3,6 +3,7 @@ const path = require("node:path");
 const { randomUUID } = require("node:crypto");
 const express = require("express");
 const { folder } = require("./db");
+const cloud = require("./cloudStore");
 
 const uploads = path.join(folder, "uploads");
 const maxBytes = 5 * 1024 * 1024;
@@ -83,16 +84,28 @@ function imageForm(...fields) {
 // Файл танҳо баъд аз санҷиши ҳуқуқ ва майдонҳои форма сабт мешавад.
 function saveImages(record, images = {}) {
   for (const [field, image] of Object.entries(images)) {
-    fs.mkdirSync(uploads, { recursive: true });
     const filename = randomUUID() + "." + image.type;
-    fs.writeFileSync(path.join(uploads, filename), image.bytes, { flag: "wx" });
+    const state = cloud.current();
+    if (state) {
+      state.uploads.set(filename, image.bytes);
+      state.dirty = true;
+    } else {
+      fs.mkdirSync(uploads, { recursive: true });
+      fs.writeFileSync(path.join(uploads, filename), image.bytes, { flag: "wx" });
+    }
     record[field] = "/uploads/" + filename;
   }
 }
 
 function removeImage(url) {
   if (!/^\/uploads\/[a-f0-9-]{36}\.(jpeg|png|webp|gif)$/.test(url)) return;
-  fs.rmSync(path.join(uploads, path.basename(url)), { force: true });
+  const state = cloud.current();
+  if (state) {
+    state.removals.add(path.basename(url));
+    state.dirty = true;
+  } else {
+    fs.rmSync(path.join(uploads, path.basename(url)), { force: true });
+  }
 }
 
 module.exports = { uploads, imageForm, saveImages, removeImage };

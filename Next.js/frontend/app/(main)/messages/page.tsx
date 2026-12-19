@@ -8,8 +8,8 @@ import { Avatar, Loading, Problem } from "@/components/Common";
 import Chat from "@/components/Chat";
 import { Card } from "@/components/ui/card";
 import { useLanguage } from "@/i18n/Language";
-import { api, useMe } from "@/lib/api";
-import type { Conversation } from "@/lib/types";
+import { useMe } from "@/lib/api";
+import { conversationsQuery } from "@/lib/queries";
 import "./messages.css";
 
 export default function MessagesPage() {
@@ -17,8 +17,7 @@ export default function MessagesPage() {
   const me = useMe();
   const selectedId = useSearchParams().get("userId");
   const conversations = useQuery({
-    queryKey: ["conversations", me.data?.id],
-    queryFn: ({ signal }) => api<Conversation[]>("/conversations", "GET", undefined, signal),
+    ...conversationsQuery(me.data?.id),
     enabled: !!me.data,
     // Header ҳар 4 сония ҳамин рӯйхат ва шумораи паёмҳоро нав мекунад.
     staleTime: 4000,

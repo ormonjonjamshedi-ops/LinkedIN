@@ -1,10 +1,11 @@
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
+const { audience } = require("../utils/cloudStore");
 const { readData, writeData, nextId } = require("../utils/db");
 
 function result(user) {
   const { passwordHash, ...account } = user;
-  const token = jwt.sign({ id: user.id }, process.env.JWT_SECRET, { expiresIn: "12h" });
+  const token = jwt.sign({ id: user.id }, process.env.JWT_SECRET, { expiresIn: "12h", ...(audience ? { audience } : {}) });
   return { token, user: account };
 }
 
